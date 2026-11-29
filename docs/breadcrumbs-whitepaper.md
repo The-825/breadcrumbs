@@ -466,11 +466,13 @@ the wrong action has already been taken.
 
 The most useful single survey I have found is the
 [Agent Memory Atlas](https://neoneye.github.io/agent-memory-atlas/), a field guide
-analyzing 252 open-source agent memory systems and distilling them into named design
-patterns. Its central thesis, that correction rather than retrieval is where memory
-fails, is the same conclusion this paper's incident forced on me independently, and
-that convergence is worth more than either claim alone. I mined its full catalog
-programmatically and checked this system against it both ways: several of its
+analyzing open-source agent memory systems and distilling them into named design
+patterns. When I last checked, in late November 2026, it listed 911 systems and 21
+patterns, and the catalog keeps growing, so read its current count rather than trusting
+mine. My comparison below was run against an earlier, smaller edition of it. Its
+central thesis, that correction rather than retrieval is where memory fails, is the
+same conclusion this paper's incident forced on me independently, and that convergence
+is worth more than either claim alone. I mined its full catalog programmatically and checked this system against it both ways: several of its
 patterns turned out to be things already running here under other names
 (evidence-before-belief, scope as a first-class key, correction reaching every
 derived artifact), and several were genuine deltas I borrowed and shipped, including
