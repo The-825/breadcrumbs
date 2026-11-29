@@ -779,3 +779,8 @@ Source: Maintainer direction of 2026-11-26.
 Ruling: `docs/jarvis-workflow-routing.json` is now `docs/workflow-routing.json`, the registry key `jarvis_routes` is `route_ids`, and route IDs move from `JR-NNN` to `RT-NNN`. The routing text says "live runtime state" instead of naming the retired tool. Older ledger entries keep the old names on purpose.
 Why: The tool is retired and this repo is public with a launch on 2026-12-08, so the old names would ship in the file list, the manifest and the machine-readable registry. D-83 did the prose; this is the data contract.
 Source: Maintainer direction of 2026-11-26.
+
+## D-85 · 2026-11-28 · A policy-to-controls checklist ships in checklists/
+Ruling: `checklists/policy-to-controls.md` ships. It maps each line of a written AI use policy to the control that enforces it, the layer it runs at and the evidence it leaves, and it says per row whether the mechanism ships in this kit or is pattern only.
+Why: Teams are being told to write an AI use policy, and a written rule with no control behind it does not change what an agent does. The kit already ships most of the controls; nothing connected them to the policy.
+Source: Maintainer direction of 2026-11-28.
