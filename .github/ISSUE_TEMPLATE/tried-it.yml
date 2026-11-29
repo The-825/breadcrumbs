@@ -1,0 +1,39 @@
+name: I tried it
+description: Tell me what happened when you copied part of Breadcrumbs into your own repo.
+title: "Tried it: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is the report the README asks for. A failure is as useful as a success. Public information only: no private repository names, customer or student details, or credentials.
+  - type: dropdown
+    id: piece
+    attributes:
+      label: What did you copy?
+      options:
+        - Handoff file (SESSION_STATE)
+        - Decisions ledger
+        - Settled-facts store
+        - Rules file
+        - Merge gate or CI kit
+        - Workflow guide or prompt
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What you expected, what you saw, and how you could tell.
+    validations:
+      required: true
+  - type: textarea
+    id: changed
+    attributes:
+      label: What did you change to make it fit?
+      description: Optional. Renames, deleted parts, added checks.
+  - type: input
+    id: tool
+    attributes:
+      label: Which coding agent or tool?
+      description: Optional, for example Claude Code, Codex or Cursor.
