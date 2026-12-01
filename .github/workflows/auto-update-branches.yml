@@ -1,0 +1,299 @@
+# =============================================================
+# Auto-update agent PR branches when the base branch moves
+# =============================================================
+# TEMPLATE. Copy to .github/workflows/ and adapt the constants marked EDIT ME.
+# How the set fits together: MERGE_LANE_COMPANIONS.md.
+#
+# Standing rule this automates: when the base branch advances, bring every
+# open agent PR branch up to date automatically, so checks re-run against
+# current reality and green PRs merge instead of going stale. On conflict,
+# skip and flag the PR for same-turn resolution by the owning session.
+#
+# WHAT THE JOB DOES (single cheap job, no builds, no deploys):
+#   1. List open PRs into the base branch whose head matches the agent
+#      prefix (same-repo heads only). Include ONLY long-lived,
+#      session-owned branch namespaces here. Namespaces that are
+#      regenerated from scratch on every run, or owned by a cron job,
+#      must stay excluded: merging the base into a branch its owner is
+#      about to force-recreate is wasted work at best and a race at worst.
+#   2. For each PR, compute behind_by via the compare API. Up-to-date PRs
+#      are skipped (a stale conflict label is removed if the PR is no
+#      longer conflicted).
+#   3. Behind + mergeable  -> PUT /pulls/{n}/update-branch (server-side
+#      merge of base into head; zero checkout cost).
+#   4. Behind + dirty, or a 422 "merge conflict" on the attempt -> add the
+#      conflict label (created on first use) and post ONE short comment
+#      naming the same-turn resolution rule. The comment is posted only
+#      when the label was not already present, so repeated firings never
+#      spam the PR.
+#   5. A successful update removes the label automatically.
+#
+# APPROVED PRs ONLY. Every base merge re-runs the full check set, so updating
+#   every open agent PR on every merge multiplies CI by the number of open PRs.
+#   Updates run only for PRs carrying an approval label (APPROVAL_LABELS), the
+#   ones about to merge, and also when one of those labels is applied so an
+#   approved PR that is already behind catches up at once. PRs without the
+#   label are still checked for conflicts and flagged, never merged into.
+#
+# A PAT IS REQUIRED TO UPDATE (fail closed without one):
+#   Pushes made with the default GITHUB_TOKEN create no workflow runs (GitHub's
+#   recursion guard). The merge gate takes a head's time from the earliest
+#   `pull_request` run for that SHA, so a head pushed by GITHUB_TOKEN has no
+#   such run, its approval reads as stale, and the PR can never merge until a
+#   real push lands. Updating an approved PR without a PAT would strand it, so
+#   without AUTOMERGE_PAT this job only flags conflicts and updates nothing.
+#
+# KEEPING THE APPROVAL THROUGH A CLEAN UPDATE (RELABEL_AFTER_UPDATE):
+#   The update is a new head, so the approval label is stale by the gate's own
+#   rule. When the label was FRESH on the pre-update head (labeled after the
+#   head's first pull_request run and after any force push, the same test the
+#   gate runs) and the server-side merge was clean, the job waits for the new
+#   head's pull_request run and re-applies the label, so the new head is
+#   approved with the base merged in and the checks re-run on that head. A
+#   label that was already stale is never refreshed: the job cannot approve
+#   code nobody looked at. Set RELABEL_AFTER_UPDATE to false to leave the
+#   re-approval to the operator.
+#
+# LOOP-TERMINATION ARGUMENT (why this cannot run away):
+#   * This job pushes ONLY to PR head branches, never to the base branch.
+#     Its trigger is push-to-base, so its own pushes can never re-fire it
+#     directly.
+#   * Indirect cascade: updating a head branch -> checks -> your automerge
+#     may merge that PR into the base (landing as the PAT user) ->
+#     push-to-base re-fires this job. That cascade TERMINATES: each firing
+#     only acts on PRs that are still open AND behind; every merge
+#     strictly shrinks the finite set of open agent PRs; a firing that
+#     finds nothing behind is a no-op. So the cascade is bounded by the
+#     number of open PRs at wave start, then goes quiet.
+#   * NO actor guard (`github.actor != 'github-actions[bot]'`) on purpose.
+#     Automerges land as the PAT user, and we WANT those pushes to re-run
+#     this job so the remaining open PRs catch up. A bot-actor guard would
+#     be a no-op for GITHUB_TOKEN-caused pushes anyway (those never create
+#     runs) and would wrongly skip the PAT-user merges we depend on.
+#   * The concurrency group below coalesces merge bursts: a rapid series
+#     of pushes to the base cancels the in-flight run and keeps only the
+#     newest, which sees the freshest PR set.
+#
+# MERGE MACHINERY NOTE: a workflow with write access to every open PR
+# branch is part of the merge lane. If you use a protected-paths policy
+# that human-gates changes to your merge machinery, list this file in it.
+
+name: Auto-update agent PR branches
+
+on:
+  push:
+    branches: [main]   # EDIT ME: your base branch (keep in sync with BASE below)
+  # Same-repo PRs only (this job selects same-repo heads). Replaces the
+  # pull_request_target trigger, which GitHub blocks on public repos from
+  # 2026-12-02. A label other than the approval labels skips at the job level.
+  pull_request:
+    types: [labeled]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write        # update-branch pushes a merge commit to PR heads
+  pull-requests: write   # labels + comments on PRs
+  issues: write          # label creation + issue-API label removal
+  actions: read          # pull_request runs on the head, for the approval freshness test
+
+jobs:
+  update-branches:
+    name: Merge base into approved agent PR branches
+    if: >-
+      github.event_name != 'pull_request'
+      || github.event.label.name == 'ship-it'
+      || github.event.label.name == 'greenlight'
+    # Job-level, not workflow-level: a label event this job skips (such as the
+    # conflict label this sweep adds itself) must not cancel a sweep in progress.
+    concurrency:
+      group: auto-update-branches
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Update behind branches / flag conflicts
+        env:
+          # A PAT so the pushed merge commit re-fires checks (see
+          # A PAT IS REQUIRED above). Without it the job updates nothing.
+          # EDIT ME: your PAT secret name, or drop to GITHUB_TOKEN only.
+          GH_TOKEN: ${{ secrets.AUTOMERGE_PAT || secrets.GITHUB_TOKEN }}
+          HAS_PAT: ${{ secrets.AUTOMERGE_PAT != '' }}
+          REPO: ${{ github.repository }}
+          BASE: main                          # EDIT ME: your base branch
+          AGENT_PREFIXES: claude/,codex/      # EDIT ME: align with automerge.yml ELIGIBLE_PREFIXES
+          LABEL: needs-conflict-resolution    # EDIT ME: your conflict flag label
+          APPROVAL_LABELS: ship-it,greenlight  # EDIT ME: align with automerge.yml APPROVAL_LABELS
+          RELABEL_AFTER_UPDATE: "true"
+        run: |
+          set -euo pipefail
+
+          # --- Ensure the flag label exists (idempotent) -------------
+          if ! gh api "repos/$REPO/labels/$LABEL" --silent 2>/dev/null; then
+            gh api -X POST "repos/$REPO/labels" \
+              -f name="$LABEL" -f color="d93f0b" \
+              -f description="base could not be merged into this branch; owning session resolves same-turn on the feature branch" \
+              || true
+          fi
+
+          flag_conflict() {
+            local n="$1" already="$2"
+            if [ "$already" = "true" ]; then
+              echo "PR #$n: conflict (label already present, no comment)"
+              return 0
+            fi
+            gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=$LABEL" >/dev/null
+            body=$(printf '%s\n' \
+              "Automatic base update failed: \`$BASE\` could not be merged into this branch (merge conflict)." \
+              "" \
+              "Standing rule: conflicts are resolved SAME-TURN by the owning session, on the feature branch, never parked. Recipe:" \
+              "" \
+              "    git fetch origin $BASE" \
+              "    git merge origin/$BASE   # resolve; for append-only ledger files, union both sides so no entry is lost" \
+              '    git push' \
+              "" \
+              "The \`$LABEL\` label clears automatically on the next clean update.")
+            gh api -X POST "repos/$REPO/issues/$n/comments" -f body="$body" >/dev/null
+            echo "PR #$n: conflict -> labeled + commented"
+          }
+
+          clear_label() {
+            local n="$1" already="$2"
+            if [ "$already" = "true" ]; then
+              gh api -X DELETE "repos/$REPO/issues/$n/labels/$LABEL" >/dev/null 2>&1 || true
+              echo "PR #$n: cleared $LABEL"
+            fi
+          }
+
+          # The gate's freshness test, run before the update: the approval label
+          # must be newer than the head's earliest pull_request run and than any
+          # force push. Server timestamps only. Any gap returns non-zero.
+          approval_fresh() {
+            local n="$1" sha="$2" lbl="$3" run_at tl lab_at force_at head_at
+            run_at=$(gh api "repos/$REPO/actions/runs?head_sha=$sha&event=pull_request&per_page=100" \
+              --jq "[.workflow_runs[] | select(.head_sha == \"$sha\") | select(any(.pull_requests[]?; .number == $n)) | .created_at] | min // empty") || return 1
+            [ -n "$run_at" ] || return 1
+            tl=$(gh api --paginate --slurp "repos/$REPO/issues/$n/timeline?per_page=100") || return 1
+            lab_at=$(jq -r --arg l "$lbl" '[.[][] | select(.event == "labeled" and .label.name == $l) | .created_at] | max // empty' <<<"$tl") || return 1
+            force_at=$(jq -r '[.[][] | select(.event == "head_ref_force_pushed") | .created_at] | max // empty' <<<"$tl") || return 1
+            [ -n "$lab_at" ] || return 1
+            head_at="$run_at"
+            if [ -n "$force_at" ] && [[ "$force_at" > "$head_at" ]]; then head_at="$force_at"; fi
+            [[ "$lab_at" > "$head_at" ]]
+          }
+
+          # After a clean update by the PAT, wait for the new head's pull_request
+          # run, then re-apply the label so its `labeled` event is newer than that
+          # run and the gate reads the new head as approved.
+          relabel_new_head() {
+            local n="$1" lbl="$2" sha i found
+            for i in $(seq 1 12); do
+              sha=$(gh api "repos/$REPO/pulls/$n" --jq '.head.sha') || return 1
+              found=$(gh api "repos/$REPO/actions/runs?head_sha=$sha&event=pull_request&per_page=100" \
+                --jq "[.workflow_runs[] | select(.head_sha == \"$sha\")] | length") || return 1
+              [ "${found:-0}" -gt 0 ] && break
+              sleep 10
+            done
+            if [ "${found:-0}" -eq 0 ]; then
+              echo "::warning::PR #$n: no pull_request run for the updated head after 2 minutes; approval not refreshed"
+              return 1
+            fi
+            gh api -X DELETE "repos/$REPO/issues/$n/labels/$lbl" >/dev/null 2>&1 || true
+            gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=$lbl" >/dev/null
+            echo "PR #$n: re-applied $lbl on the updated head"
+          }
+
+          # --- Enumerate open agent PRs into the base (same-repo heads)
+          prefixes=$(jq -n -c --arg prefixes "$AGENT_PREFIXES" '
+            ($prefixes | split(",")) as $items
+            | if ($items | length > 0 and all(.[]; test("^[A-Za-z0-9._-]+/$")))
+              then $items
+              else error("AGENT_PREFIXES must contain comma-separated branch namespaces ending in /")
+              end')
+          prs=$(gh api --paginate "repos/$REPO/pulls?state=open&base=$BASE&per_page=100" \
+            | jq -r --arg repo "$REPO" --argjson prefixes "$prefixes" '
+                .[] | select(.head.repo.full_name == $repo)
+                    | select(.head.ref as $head
+                        | any($prefixes[];
+                              . as $prefix | $head | startswith($prefix)))
+                    | .number')
+
+          [ -z "$prs" ] && { echo "No open $AGENT_PREFIXES PRs into $BASE."; exit 0; }
+
+          for n in $prs; do
+            pr=$(gh api "repos/$REPO/pulls/$n")
+            head_ref=$(jq -r '.head.ref' <<<"$pr")
+            mstate=$(jq -r '.mergeable_state' <<<"$pr")
+            has_label=$(jq -r "[.labels[].name] | index(\"$LABEL\") != null | tostring" <<<"$pr")
+
+            behind=$(gh api "repos/$REPO/compare/$BASE...$head_ref" --jq '.behind_by' || echo "")
+            if [ -z "$behind" ]; then
+              echo "PR #$n ($head_ref): compare failed, skipping"
+              continue
+            fi
+
+            if [ "$behind" -eq 0 ]; then
+              echo "PR #$n ($head_ref): up to date"
+              # A previously-flagged PR whose owner resolved by merging the
+              # base is no longer behind; clear the stale flag unless GitHub
+              # still reports it dirty.
+              if [ "$mstate" != "dirty" ]; then
+                clear_label "$n" "$has_label"
+              fi
+              continue
+            fi
+
+            if [ "$mstate" = "dirty" ]; then
+              flag_conflict "$n" "$has_label"
+              continue
+            fi
+
+            # Behind and not known-dirty. Only an approved PR is updated (see
+            # APPROVED PRs ONLY), and only under a PAT (see A PAT IS REQUIRED).
+            approved_label=""
+            IFS=, read -ra approvals <<<"$APPROVAL_LABELS"
+            for a in "${approvals[@]}"; do
+              if [ "$(jq -r --arg a "$a" '[.labels[].name] | index($a) != null | tostring' <<<"$pr")" = "true" ]; then
+                approved_label="$a"; break
+              fi
+            done
+            if [ -z "$approved_label" ]; then
+              echo "PR #$n ($head_ref): $behind behind, no approval label; not updated"
+              continue
+            fi
+            if [ "$HAS_PAT" != "true" ]; then
+              echo "::warning::PR #$n ($head_ref): $behind behind and approved, but AUTOMERGE_PAT is not set; updating without it would leave the new head with no pull_request run and strand the PR"
+              continue
+            fi
+            head_sha=$(jq -r '.head.sha' <<<"$pr")
+            was_fresh=false
+            if [ "$RELABEL_AFTER_UPDATE" = "true" ] && approval_fresh "$n" "$head_sha" "$approved_label"; then
+              was_fresh=true
+            fi
+
+            # expected_head_sha rejects the update if the head moved since the read.
+            err_file=$(mktemp)
+            if gh api -X PUT "repos/$REPO/pulls/$n/update-branch" -f "expected_head_sha=$head_sha" >/dev/null 2>"$err_file"; then
+              echo "PR #$n ($head_ref): updated (was $behind behind)"
+              clear_label "$n" "$has_label"
+              if [ "$was_fresh" = "true" ]; then
+                relabel_new_head "$n" "$approved_label" || true
+              else
+                echo "PR #$n: approval was not fresh on the old head (or relabel is off); the operator re-approves the new head"
+              fi
+            else
+              # 422 "merge conflict between base and head"  -> conflict
+              # 422 "There are no new commits on the base..." -> race, fine
+              # 422 "expected head sha didn't match"          -> head moved, the new event owns it
+              if grep -qi "no new commits" "$err_file"; then
+                echo "PR #$n ($head_ref): raced to up-to-date, skipping"
+              elif grep -qi "expected head sha" "$err_file"; then
+                echo "PR #$n ($head_ref): head moved during the update; skipped"
+              elif grep -qi "merge conflict" "$err_file"; then
+                flag_conflict "$n" "$has_label"
+              else
+                echo "::warning::PR #$n ($head_ref): update-branch failed:"
+                cat "$err_file"
+              fi
+            fi
+            rm -f "$err_file"
+          done
