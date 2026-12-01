@@ -30,7 +30,9 @@ PR's point of view: checks are green, the PR just sits there.
 
 Flipping a draft PR to ready-for-review fires no new check run. A PR whose checks went green
 during the draft window never re-evaluates, so it sits unmerged until someone hand-merges it.
-Fix: a second trigger, `pull_request_target: [ready_for_review]`, running the identical gate.
+Fix: an unprivileged `merge-gate-signal.yml` workflow on `pull_request: [ready_for_review, labeled]`
+that does nothing but succeed, plus a `workflow_run` trigger on it in automerge.yml, so the
+identical gate runs from the default branch.
 
 Ready and label events can race. The shipped workflows now reconcile a 405 or
 409 against a fresh PR read: success requires the exact checked head to be
@@ -278,13 +280,20 @@ the workflow can therefore change its inline script before any label or check
 guard executes. Checking out the base branch protects files read after checkout,
 but does not change the workflow definition that GitHub already loaded.
 
-Use `pull_request_target` for the ready and labeled events so GitHub loads the
-base branch's workflow. Keep all executable code on the base branch, and never
-check out the PR head in this privileged job. Read the PR fresh, then reject an
-unexpected base or a head from another repository before considering its label
-or checks. `pull_request_target` gives fork events a write token, so the same-repo
-guard is part of the fix. See GitHub's
-[event context reference](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).
+Route the ready and labeled events through `workflow_run` instead. A tiny
+`merge-gate-signal.yml` runs on `pull_request` with `permissions: {}` and no
+checkout; when it succeeds, automerge.yml runs through `workflow_run`, which
+always loads the default branch's workflow. A PR that edits the signal file can
+only start or skip an evaluation, never pass one. Keep all executable code on
+the base branch, and never check out the PR head in the privileged job. Read the
+PR fresh, then reject an unexpected base or a head from another repository
+before considering its label or checks.
+
+Earlier versions used `pull_request_target` for these two events. GitHub blocks
+that trigger by default in public repositories from 2026-12-02
+([changelog](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/)),
+and it hands fork events a write token, so the signal workflow replaces it. See
+GitHub's [event context reference](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).
 
 ## Design trade-offs from two generations of this workflow
 
@@ -302,8 +311,8 @@ on green checks alone. The file shipped here has that gate on by default: `REQUI
 and `APPROVAL_LABEL` sit in automerge.yml's EDIT ME block, the label is read from a fresh API
 fetch inside the gate (never from the triggering event's frozen payload, so a stale payload
 cannot vouch for it), a missing labels array counts as unlabeled (fail closed), and
-`pull_request_target: [labeled]` is wired as a trigger so applying the label to an already-green PR
-merges it without waiting for another checks run.
+the signal workflow's `labeled` trigger is wired through `workflow_run` so applying the label to an
+already-green PR merges it without waiting for another checks run.
 
 The label gate buys a human in the loop before production at the cost of one manual action
 per PR. Setting `REQUIRE_LABEL = false` restores the hands-free flow on green checks alone;

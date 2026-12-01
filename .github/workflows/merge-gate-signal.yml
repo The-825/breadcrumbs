@@ -1,0 +1,28 @@
+# =============================================================
+# Merge gate signal: wake the auto-merge gate on ready or approval
+# =============================================================
+# GitHub blocks pull_request_target in public repositories from 2026-12-02.
+# This unprivileged pull_request workflow replaces it as the ready and
+# labeled path. It reads nothing, checks out nothing and holds no token
+# scopes. Its only effect is that, on success, automerge.yml runs from the
+# default branch through workflow_run and re-checks every guard itself.
+# A PR that edits this file can at most start or skip a gate evaluation.
+name: Merge gate signal
+
+on:
+  pull_request:
+    types: [ready_for_review, labeled]
+
+permissions: {}
+
+jobs:
+  signal:
+    # Only the approval labels need a gate run; other labels skip, and a
+    # skipped run does not start the gate.
+    if: >-
+      github.event.action == 'ready_for_review'
+      || github.event.label.name == 'ship-it'
+      || github.event.label.name == 'greenlight'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Merge gate evaluation requested."
