@@ -97,7 +97,7 @@ the push is blocked until a receipt exists for those exact changes:
    in, or a peer thread. Fix every P1 and P2.
 2. Record it with the command the block message prints, for example
    `python3 ~/.local/share/prepush-ci/review_gate.py record --reviewer <name> --verdict clean --sha <sha> --base main`.
-3. Push. The receipt is keyed to the branch's own diff (its patch id), so a rebase or a merge
+3. Push. The receipt is keyed to a hash of the branch's own diff (whitespace included), so a rebase or a merge
    of the base does not void it, and any change to the code after the review does.
 
 Details that matter:

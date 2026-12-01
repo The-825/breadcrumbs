@@ -401,6 +401,30 @@ class HookEndToEnd(unittest.TestCase):
         r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr)
 
+    def test_whitespace_change_after_review_voids_it(self):
+        (self.repo / "m.py").write_text("if x:\n    a = 1\n    b = 2\n" + "# pad\n" * 20)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "m")
+        self.record_review()
+        (self.repo / "m.py").write_text("if x:\n    a = 1\nb = 2\n" + "# pad\n" * 20)
+        sh(self.repo, "git", "commit", "-q", "-am", "dedent")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+
+    def test_forced_diff_color_does_not_collapse_every_review_into_one(self):
+        sh(self.repo, "git", "config", "color.ui", "always")
+        (self.repo / "a.txt").write_text("a\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "a")
+        self.assertEqual(0, self.record_review().returncode)
+        (self.repo / "b.txt").write_text("b\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "b")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+
     def test_ci_skip_does_not_skip_the_review_gate(self):
         self.commit_big()
         r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False, env={"PREPUSH_CI_SKIP": "1"})

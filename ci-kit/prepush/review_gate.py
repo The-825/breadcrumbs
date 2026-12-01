@@ -14,6 +14,7 @@ without any second look) and leaves a name to ask when the look was skipped.
 """
 import argparse
 import fnmatch
+import hashlib
 import json
 import os
 import subprocess
@@ -36,10 +37,23 @@ def receipt_path(repo, key):
     return os.path.join(common, RECEIPT_DIR, key + ".json")
 
 
+def _diff_key(text):
+    """Hash of the diff with the parts a rebase changes removed (blob ids, hunk line
+    numbers) and everything else kept, whitespace included: indentation changes behavior."""
+    keep = []
+    for line in text.splitlines():
+        if line.startswith("index "):
+            continue
+        if line.startswith("@@"):
+            line = "@@" + line[line.find("@@", 2) + 2:]
+        keep.append(line)
+    return hashlib.sha256("\n".join(keep).encode("utf-8", "surrogateescape")).hexdigest()
+
+
 def measure(repo, sha, base):
-    """Returns (changed_lines, patch_id) of the branch's own changes against the base, or
+    """Returns (changed_lines, diff_key) of the branch's own changes against the base, or
     (None, reason) when they cannot be measured. A rebase or a merge of the base keeps
-    the patch id, so routine branch updates do not void a review."""
+    the key, so routine branch updates do not void a review."""
     ref = "origin/%s" % base
     if _git(repo, "rev-parse", "--verify", "-q", ref).returncode != 0:
         try:
@@ -53,10 +67,10 @@ def measure(repo, sha, base):
     for line in stat.stdout.splitlines():
         x, y = (line.split("\t") + ["0", "0"])[:2]
         total += (int(x) if x.isdigit() else 1000) + (int(y) if y.isdigit() else 1000)
-    patch = _git(repo, "diff", "%s...%s" % (ref, sha))
-    pid = subprocess.run(["git", "-C", repo, "patch-id", "--stable"], input=patch.stdout,
-                         capture_output=True, text=True).stdout.split(" ")[0].strip()
-    return total, pid
+    patch = _git(repo, "diff", "--no-color", "--no-ext-diff", "--no-textconv", "--binary", "%s...%s" % (ref, sha))
+    if patch.returncode != 0 or (total and not patch.stdout.strip()):
+        return None, "could not read the diff of %s against %s" % (sha[:10], ref)
+    return total, _diff_key(patch.stdout)
 
 
 def review_mode(repo, base):
