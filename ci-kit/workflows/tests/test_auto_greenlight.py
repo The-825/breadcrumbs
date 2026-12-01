@@ -91,5 +91,59 @@ class AutoGreenlightTests(unittest.TestCase):
         self.assertFalse(run(comments=fake)[0])
 
 
+class HeadRecheckTests(unittest.TestCase):
+    """A push that lands while the script evaluates must not keep the label."""
+
+    def run_main(self, head_after_label):
+        from unittest import mock
+        state = {"labeled": False}
+        clean = [{"user": {"login": ag.CODEX_BOT}, "body": "<!-- %s %s -->" % (
+            ag.CODEX_MARKER, json.dumps({"security_review": {
+                "commit_sha": HEAD, "status": "completed", "has_unresolved_findings": False}}))}]
+
+        def fake_json(path):
+            if path == "repos/o/r":
+                return {"default_branch": "main"}
+            if path.endswith("/pulls/7"):
+                p = pr(state="open")
+                if state["labeled"]:
+                    p["head"]["sha"] = head_after_label
+                return p
+            if "check-runs" in path:
+                return [{"name": "ci", "status": "completed", "conclusion": "success"}]
+            if "/comments" in path:
+                return clean
+            if "/files" in path:
+                return [{"filename": "src/a.py", "status": "modified"}]
+            raise AssertionError(path)
+
+        calls = []
+
+        def fake_run(cmd, **kw):
+            calls.append(cmd)
+            if "POST" in cmd:
+                state["labeled"] = True
+            return mock.Mock(stdout="", returncode=0)
+
+        env = {"REPO": "o/r", "APPROVAL_LABEL": "greenlight", "ONLY_PR": "7",
+               "AGENT_PREFIX": "claude/", "MERGE_GATE_WORKFLOW": "automerge.yml"}
+        with mock.patch.object(ag, "gh_json", fake_json), \
+                mock.patch.object(ag.subprocess, "run", fake_run), \
+                mock.patch.dict(ag.os.environ, env, clear=False):
+            ag.os.environ.pop("GITHUB_STEP_SUMMARY", None)
+            ag.main()
+        return calls
+
+    def test_unchanged_head_keeps_label_and_nudges_gate(self):
+        calls = self.run_main(HEAD)
+        self.assertFalse(any("DELETE" in c for c in calls))
+        self.assertTrue(any("workflow" in c for c in calls))
+
+    def test_moved_head_withdraws_label_and_skips_gate(self):
+        calls = self.run_main("b" * 40)
+        self.assertTrue(any("DELETE" in c for c in calls))
+        self.assertFalse(any("workflow" in c for c in calls))
+
+
 if __name__ == "__main__":
     unittest.main()
