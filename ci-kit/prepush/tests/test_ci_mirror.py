@@ -280,6 +280,21 @@ class HookEndToEnd(unittest.TestCase):
         r = self.commit_and_push("test -f from_main.txt")
         self.assertEqual(0, r.returncode, r.stdout + r.stderr)
 
+    def test_host_secrets_do_not_reach_pr_steps(self):
+        env = dict(os.environ, CANARY_API_TOKEN="canary-secret", GH_TOKEN="gh-secret")
+        r = self.commit_and_push('test -z "$CANARY_API_TOKEN" && test -z "$GH_TOKEN"', env=env)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
+    def test_home_is_a_scratch_dir_not_the_real_one(self):
+        real = os.path.expanduser("~")
+        r = self.commit_and_push('test "$HOME" != "%s" && test -d "$HOME"' % real)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
+    def test_pass_env_opt_in_forwards_a_named_variable(self):
+        env = dict(os.environ, CANARY_API_TOKEN="canary-secret", PREPUSH_CI_PASS_ENV="CANARY_API_TOKEN")
+        r = self.commit_and_push('test "$CANARY_API_TOKEN" = canary-secret', env=env)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
     def test_direct_push_to_base_is_reported_not_checked(self):
         sh(self.repo, "git", "checkout", "-q", "main")
         (self.repo / "x.txt").write_text("x")

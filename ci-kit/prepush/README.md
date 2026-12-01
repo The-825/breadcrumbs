@@ -83,6 +83,19 @@ A repo can commit `.prepush-ci.json` with regexes matched against `workflow::job
 Skipped steps are still listed in the summary as skipped by that file. `PREPUSH_CI_SKIP=1 git push`
 bypasses everything once and prints that nothing was checked.
 
+## Trust boundary
+
+The hook runs the steps of the commit you are pushing, with your user's file access. If a
+branch carries workflow code you did not write, that code runs here. Two guards limit the
+damage, and neither is a sandbox:
+
+- Steps get an allowlisted environment (PATH, locale, proxy and CA settings) and a scratch
+  `HOME` with no credential files. Tokens and keys in your shell are not passed. To forward
+  one on purpose, name it: `PREPUSH_CI_PASS_ENV=NAME1,NAME2`.
+- The network is not blocked and the filesystem is not isolated. A step can still read
+  files your user can read and call out over the network. Do not push a branch whose
+  workflows you have not read.
+
 ## Limits
 
 - It mirrors the steps, not the runner. A step that depends on GitHub's runner image, cache

@@ -66,6 +66,13 @@ NEEDS_BROWSER = re.compile(r"\bplaywright\s+test\b|\bcypress\s+run\b")
 LIVE_ADVISORY = re.compile(r"\b(npm|pnpm|yarn)\s+audit\b|\bpip-audit\b")
 # A failure caused only by a package this machine lacks says nothing about the diff.
 MISSING_PACKAGE = re.compile(r"ModuleNotFoundError|No module named|ERR_MODULE_NOT_FOUND|Cannot find (package|module) ['\"@\w]")
+# Only these host variables reach a step. A pushed branch can carry workflow
+# code its pusher did not write, so tokens and keys stay out unless named in
+# PREPUSH_CI_PASS_ENV. Proxy and CA vars stay because steps may need the network.
+ENV_ALLOW = ("PATH", "LANG", "LANGUAGE", "TZ", "TERM", "TMPDIR", "SHELL", "USER", "LOGNAME",
+             "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY", "SSL_CERT_FILE", "SSL_CERT_DIR",
+             "REQUESTS_CA_BUNDLE", "NODE_EXTRA_CA_CERTS", "CURL_CA_BUNDLE", "GIT_SSL_CAINFO")
+ENV_ALLOW_PREFIX = ("LC_",)
 CI_PLUMBING_VARS = ("GITHUB_OUTPUT", "GITHUB_ENV", "GITHUB_STEP_SUMMARY", "GITHUB_PATH")
 
 
@@ -580,6 +587,22 @@ def link_deps(repo, snap, setup):
                 shutil.copytree(src, dst, symlinks=True)
 
 
+def scrubbed_env(root, extra=None):
+    """The environment a PR-authored step sees: an allowlist, a scratch HOME with no
+    credential files, and whatever PREPUSH_CI_PASS_ENV names (comma separated)."""
+    names = set(ENV_ALLOW)
+    names.update(n.strip() for n in os.environ.get("PREPUSH_CI_PASS_ENV", "").split(",") if n.strip())
+    keep = {k: v for k, v in os.environ.items()
+            if k in names or k.upper() in names or k.startswith(ENV_ALLOW_PREFIX)}
+    home = os.path.join(root, "home")
+    os.makedirs(home, exist_ok=True)
+    keep.update(HOME=home, GIT_AUTHOR_NAME="prepush-ci", GIT_AUTHOR_EMAIL="prepush-ci@localhost",
+                GIT_COMMITTER_NAME="prepush-ci", GIT_COMMITTER_EMAIL="prepush-ci@localhost",
+                GIT_TERMINAL_PROMPT="0")
+    keep.update(extra or {})
+    return keep
+
+
 def run_step(step, snap, env_base):
     cwd = os.path.join(snap, step.workdir) if step.workdir else snap
     sink = os.path.join(os.path.dirname(snap), "ci_sink")
@@ -639,8 +662,8 @@ def verify(repo, sha, base, list_only=False):
         link_deps(repo, snap, setup)
         ctx = dict(ctx, **{"github.workspace": snap, "runner.temp": root})
         steps, skipped2, _ = build_plan(workflows, ctx, overrides, read_file=read_file)
-        env_base = dict(os.environ, CI="true", GITHUB_ACTIONS="true", GITHUB_EVENT_NAME="pull_request",
-                        GITHUB_BASE_REF=base, GITHUB_WORKSPACE=snap, RUNNER_TEMP=root)
+        env_base = scrubbed_env(root, dict(CI="true", GITHUB_ACTIONS="true", GITHUB_EVENT_NAME="pull_request",
+                                           GITHUB_BASE_REF=base, GITHUB_WORKSPACE=snap, RUNNER_TEMP=root))
         results = []
         if note:
             print("prepush-ci: %s" % note, flush=True)
