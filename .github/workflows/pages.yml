@@ -9,6 +9,7 @@ on:
     types: [completed]
 permissions:
   contents: read
+  deployments: read
   pages: write
   id-token: write
 jobs:
@@ -31,9 +32,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # The merge gate also reaches this job for merges that touch no site file.
+      # The push trigger above filters by path, so this list repeats it for the
+      # workflow_run path; a test keeps the two in step.
       - id: release
         env:
           GH_TOKEN: ${{ github.token }}
+          PAGES_PUBLISH_PATHS: |
+            site/**
+            staletoast-consumer.json
+            docs/collaborative-intelligence-research-ledger.md
+            docs/collaborative-intelligence-source-appraisals.md
+            docs/collaborative-intelligence-repository-landscape.json
+            docs/collaborative-intelligence-claim-register.md
+            docs/workflow-registry.json
+            docs/prompt-library.json
+            docs/staletoast-chart-link-corrections.json
+            docs/staletoast-chart-history/**
+            .github/workflows/pages.yml
         run: python ci-kit/workflows/pages_release_gate.py
   deploy:
     needs: resolve
@@ -43,8 +59,10 @@ jobs:
       cancel-in-progress: false
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url || steps.deployment_final.outputs.page_url }}
     runs-on: ubuntu-latest
+    outputs:
+      stale: ${{ steps.verify.outputs.stale }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,19 +70,67 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python site/build_priorities.py --check
-      - run: python site/build_catalogs.py
-      - run: python site/build_discovery.py
-      - run: python site/build_discovery.py --check
-      - run: python -m unittest discover -s site -p 'test_*.py'
+      # Several gate runs finish for one merge. The runs queue on the pages group,
+      # so a later one lands here after the first finished and skips the rebuild.
+      # A manual dispatch always publishes.
+      - name: Skip a commit that is already published
+        id: published
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python ci-kit/workflows/pages_release_gate.py --check-published "${{ needs.resolve.outputs.sha }}"
+      - name: Build and test the site
+        if: steps.published.outputs.published != 'true'
+        run: |
+          python site/build_priorities.py --check
+          python site/build_catalogs.py
+          python site/build_discovery.py
+          python site/build_discovery.py --check
+          python -m unittest discover -s site -p 'test_*.py'
       - name: Confirm main has not changed during the build
+        id: verify
+        if: steps.published.outputs.published != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_SHA: ${{ needs.resolve.outputs.sha }}
         run: python ci-kit/workflows/pages_release_gate.py --verify-sha "$RELEASE_SHA"
       - uses: actions/configure-pages@v5
+        if: steps.published.outputs.published != 'true' && steps.verify.outputs.stale != 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.published.outputs.published != 'true' && steps.verify.outputs.stale != 'true'
         with:
           path: site
+      # deploy-pages looks the artifact up through an index that can lag the
+      # upload by a second, so a first attempt sometimes finds nothing even though
+      # the upload finalized. Two later attempts, after a wait, cover the lag.
       - id: deployment
+        if: steps.published.outputs.published != 'true' && steps.verify.outputs.stale != 'true'
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+      - name: Wait for the artifact index
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 20
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Wait for the artifact index again
+        if: steps.deployment_retry.outcome == 'failure'
+        run: sleep 40
+      - id: deployment_final
+        if: steps.deployment_retry.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+  # A build that finds main already moved publishes nothing. This run hands off to
+  # a fresh one on current main, so the newer site still goes out when the commit
+  # that moved main touched no site path and would not start a publish itself.
+  republish:
+    needs: deploy
+    if: needs.deploy.outputs.stale == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
