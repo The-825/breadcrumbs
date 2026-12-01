@@ -44,6 +44,21 @@ Authorization is an explicit allowlist of GitHub logins checked against the veri
 event payload, never against comment text, and the comment body flows through `env`
 rather than `${{ }}` interpolation so it can never execute as shell.
 
+### `auto-greenlight.yml`: apply the label when a PR is provably safe
+
+Ships in this kit, with its rules in `auto_greenlight.py` (synced to
+`.github/scripts/`). Assumes the Codex GitHub reviewer. The failure it prevents:
+green, reviewed agent PRs sitting for days because the only path to merge was an
+operator clicking a label. It applies the label itself when every one of these holds on
+the current head: an agent branch from the same repository targeting the default
+branch, not a draft; at least one check run and all of them passed; no merge conflict;
+the Codex review of that exact head finished with no unresolved findings; and no changed
+file is on the operator-only list (merge machinery, deploy and promotion, migrations,
+secrets and environment config, dependency manifests, rules files, deletions and
+renames). Anything that misses a condition waits for a human, exactly as before. It runs
+when the Codex bot edits its review summary, on a light weekday schedule, and on manual
+dispatch, then asks the merge gate to re-evaluate. It never merges.
+
 ### `auto-update-branches.yml`: keep agent branches current
 
 When the base branch moves, server-side update-branch every open agent PR that is behind

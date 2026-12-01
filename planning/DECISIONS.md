@@ -789,3 +789,8 @@ Source: Maintainer direction of 2026-11-28.
 Ruling: D-5's "no employer" clause is narrowed. Public docs, PR bodies and case studies may name UCR and the maintainer's role there as credit for where a pattern came from. Everything else in D-5 stands: no narrating a scrub, no private repo, no book, no business strategy, and no student data, PII, individual records or operational specifics (schemas, live figures, staff or student detail) in any form.
 Why: The earlier blanket rule over-reached. The concern was accidental data leakage, not the name, and a named, real origin adds credibility to a kit whose argument is that these patterns survived production. A local `.provenance-terms` file that lists the employer should drop it, or the guard will keep blocking text the rule now allows.
 Source: Maintainer direction of 2026-12-01.
+
+## D-87 · 2026-12-01 · Safe agent PRs get the approval label automatically
+Ruling: The CI kit ships `auto-greenlight.yml` and `auto_greenlight.py`, synced to every consuming repo. The approval label is applied without an operator when CI is green on the head, there is no conflict, the Codex review of that head is clean, and no operator-only path changed. Merge machinery, deploy, migrations, secrets, dependency manifests, rules files, deletions and renames still wait for a human label.
+Why: Green, reviewed agent PRs were piling up behind a manual label, and the label added no information the checks did not already carry for low-risk changes.
+Source: Maintainer direction of 2026-12-01.

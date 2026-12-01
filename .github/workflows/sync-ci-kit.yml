@@ -192,16 +192,31 @@ jobs:
               ],
           )
 
+          changed_auto = render(
+              "auto-greenlight.yml",
+              "Auto-greenlight safe agent PRs",
+              [
+                  (r'^(\s*APPROVAL_LABEL:\s*)\S+(.*)$', lambda m: m.group(1) + json.dumps(approval_label) + m.group(2)),
+                  (r'^(\s*AGENT_PREFIX:\s*)\S+(.*)$', lambda m: m.group(1) + agent_prefix + m.group(2)),
+                  (r'^(\s*MERGE_GATE_WORKFLOW:\s*)\S+(.*)$', lambda m: m.group(1) + merge_gate_workflow + m.group(2)),
+              ],
+          )
+          script_src = (src_dir / "auto_greenlight.py").read_text()
+          script_dst = pathlib.Path(".github/scripts/auto_greenlight.py")
+          script_dst.parent.mkdir(parents=True, exist_ok=True)
+          changed_script = not script_dst.exists() or script_dst.read_text() != script_src
+          script_dst.write_text(script_src)
+
           gh_output = os.environ.get("GITHUB_OUTPUT")
           with open(gh_output, "a") as f:
-              f.write(f"changed={'true' if (changed_all or changed_cmd) else 'false'}\n")
+              f.write(f"changed={'true' if (changed_all or changed_cmd or changed_auto or changed_script) else 'false'}\n")
           PY
 
       - name: Diff against tracked files
         id: diff
         run: |
           set -uo pipefail
-          if [[ -z "$(git status --porcelain -- .github/workflows/greenlight-all.yml .github/workflows/greenlight-command.yml)" ]]; then
+          if [[ -z "$(git status --porcelain -- .github/workflows/greenlight-all.yml .github/workflows/greenlight-command.yml .github/workflows/auto-greenlight.yml .github/scripts/auto_greenlight.py)" ]]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -211,7 +226,7 @@ jobs:
         if: steps.diff.outputs.changed == 'true' && !inputs.publish_pr
         run: |
           echo "Templates differ. Preview only: configure the App and explicitly enable publish_pr to open a PR." >> "$GITHUB_STEP_SUMMARY"
-          git diff --stat -- .github/workflows/greenlight-all.yml .github/workflows/greenlight-command.yml
+          git diff --stat -- .github/workflows/greenlight-all.yml .github/workflows/greenlight-command.yml .github/workflows/auto-greenlight.yml .github/scripts/auto_greenlight.py
 
       - name: Validate publishing configuration
         if: steps.diff.outputs.changed == 'true' && inputs.publish_pr
@@ -257,7 +272,7 @@ jobs:
           # Capture the remote tip for an explicit lease; never overwrite a concurrent push.
           expected=$(git -c credential.helper= -c 'credential.helper=!gh auth git-credential' ls-remote origin "refs/heads/$BRANCH" | cut -f1)
           git checkout -B "$BRANCH"
-          git add .github/workflows/greenlight-all.yml .github/workflows/greenlight-command.yml
+          git add .github/workflows/greenlight-all.yml .github/workflows/greenlight-command.yml .github/workflows/auto-greenlight.yml .github/scripts/auto_greenlight.py
           git commit -m "ci: sync greenlight workflows from breadcrumbs ci-kit"
           git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push -u origin "$BRANCH" --force-with-lease="refs/heads/$BRANCH:$expected"
 
@@ -280,7 +295,7 @@ jobs:
           approved logins, merge gate filename).
 
           ## What's NOT in scope
-          Any other workflow file. Only greenlight-all.yml and greenlight-command.yml are synced.
+          Any other workflow file. Only greenlight-all.yml, greenlight-command.yml, auto-greenlight.yml and .github/scripts/auto_greenlight.py are synced.
           BODY
             gh pr create --repo "$REPO" \
               --head "$BRANCH" \
