@@ -56,7 +56,8 @@ jobs:
     # Job-level so unlabeled pushes skip without spending a runner minute.
     if: >
       github.event_name == 'pull_request' &&
-      contains(github.event.pull_request.labels.*.name, 'ship-it')
+      (contains(github.event.pull_request.labels.*.name, 'ship-it') ||
+       contains(github.event.pull_request.labels.*.name, 'greenlight'))
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -65,9 +66,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
+          PRESENT: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
-          gh api -X DELETE "repos/$REPO/issues/$PR/labels/$APPROVAL_LABEL" --silent
-          echo "Removed $APPROVAL_LABEL from #$PR after a new push."
+          # Both names count as approval (greenlight is the permanent alias), so a push drops whichever is present.
+          for LABEL in ship-it greenlight; do
+            if jq -e --arg l "$LABEL" 'index($l)' <<<"$PRESENT" >/dev/null; then
+              gh api -X DELETE "repos/$REPO/issues/$PR/labels/$LABEL" --silent
+              echo "Removed $LABEL from #$PR after a new push."
+            fi
+          done
 
   label:
     name: Label safe agent PRs
