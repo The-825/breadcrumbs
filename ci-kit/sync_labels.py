@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """sync_labels.py: make a repo's labels match ci-kit/labels.json.
 
-Why: six repos only knew the old approval label while the others used the new one,
-so the owner had to guess which label to apply per repo. One manifest, applied the
+Why: when some repos only know the old approval label and others accept the new one,
+the owner has to guess which label to apply per repo. One manifest, applied the
 same way everywhere, ends the guessing.
 
-Creates missing labels and corrects color or description drift. It never deletes
-a label, because deleting strips the label from every PR and issue that carries it.
+Creates missing labels and corrects name case, color or description drift. A case
+fix renames the label in place, which keeps it on every PR and issue. It never
+deletes a label, because deleting strips it from everything that carries it.
 
 Assumes: Python 3.9+, the GitHub CLI (`gh`) authenticated with write access to the
 repo's issues. Dry run by default.
@@ -44,7 +45,8 @@ def plan(wanted, existing):
         if have is None:
             creates.append(label)
             continue
-        same = (have["color"].lower() == label["color"].lower()
+        same = (have["name"] == label["name"]
+                and have["color"].lower() == label["color"].lower()
                 and (have.get("description") or "") == label["description"])
         if not same:
             updates.append((have["name"], label))
@@ -75,7 +77,8 @@ def apply_plan(repo, creates, updates):
             "-f", "color=" + label["color"], "-f", "description=" + label["description"]])
     for current, label in updates:
         gh(["-X", "PATCH", "repos/%s/labels/%s" % (repo, urllib.parse.quote(current, safe="")),
-            "-f", "color=" + label["color"], "-f", "description=" + label["description"]])
+            "-f", "new_name=" + label["name"], "-f", "color=" + label["color"],
+            "-f", "description=" + label["description"]])
 
 
 def selftest():
@@ -92,6 +95,9 @@ def selftest():
     assert [c["name"] for c in creates] == ["bug"], creates
     assert [u[0] for u in updates] == ["greenlight"], updates
     assert plan(wanted[:1], existing) == ([], []), "case-insensitive color match must be a no-op"
+    # GitHub label names are case-insensitive, but gates compare names exactly.
+    _, updates = plan(wanted[:1], {"ship-it": {"name": "Ship-It", "color": "0E8A16", "description": "d"}})
+    assert [u[0] for u in updates] == ["Ship-It"], updates
     manifest = json.loads(MANIFEST.read_text())["groups"]
     names = [label["name"] for group in manifest.values() for label in group]
     assert len(names) == len(set(names)), "duplicate label in manifest"

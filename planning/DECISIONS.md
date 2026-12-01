@@ -798,5 +798,5 @@ Source: Maintainer direction of 2026-12-01.
 
 ## D-88 · 2026-12-01 · ship-it is the single approval label
 Ruling: `ship-it` is the one approval label in every repo that runs the merge gate. Gates keep accepting `greenlight` as a deprecated alias so no old PR or in-flight label breaks, and the label is never deleted without its own ruling. The kit ships `labels.json` and `sync_labels.py` so every repo gets the same label set; the script never deletes.
-Why: Four repos accepted either label and six only the old one, so the owner had to guess which to apply based on the repo.
+Why: Some repos accepted either label and others only the old one, so the owner had to guess which to apply based on the repo.
 Source: Maintainer decision-card answer of 2026-12-01.
