@@ -6,7 +6,7 @@
 #   sh install.sh [repo_root ...]     default: every ./*/ that is a git repo
 #
 # What it does:
-#   1. Copies ci_mirror.py and pre-push to $PREPUSH_CI_HOME (default ~/.local/share/prepush-ci).
+#   1. Copies ci_mirror.py, review_gate.py and pre-push to $PREPUSH_CI_HOME (default ~/.local/share/prepush-ci).
 #   2. Writes a one-line shim at <repo>/.git/hooks/pre-push for each repo, unless the repo has its
 #      own core.hooksPath (it keeps its hook) or an unrelated pre-push hook (left alone, reported).
 #   3. Puts the same shim in a git template directory (init.templateDir) so repos cloned later get
@@ -21,7 +21,7 @@ dest="${PREPUSH_CI_HOME:-$HOME/.local/share/prepush-ci}"
 marker='# prepush-ci shim (managed by ci-kit/prepush/install.sh)'
 
 mkdir -p "$dest" || { echo "prepush-ci install: cannot create $dest" >&2; exit 0; }
-cp "$here/ci_mirror.py" "$here/pre-push" "$dest/" && chmod +x "$dest/pre-push" "$dest/ci_mirror.py" \
+cp "$here/ci_mirror.py" "$here/review_gate.py" "$here/pre-push" "$dest/" && chmod +x "$dest/pre-push" "$dest/ci_mirror.py" "$dest/review_gate.py" \
   || { echo "prepush-ci install: copy failed" >&2; exit 0; }
 
 write_shim() {

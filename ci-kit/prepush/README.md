@@ -3,7 +3,7 @@
 Run the same steps CI will run, on the commit you are about to push, before you push it.
 
 Assumes: git, bash, Python 3.9 or later (standard library only), and GitHub Actions workflow
-files. Ships: the runner (`ci_mirror.py`), the git hook (`pre-push`), an installer
+files. Ships: the runner (`ci_mirror.py`), the review-receipt gate (`review_gate.py`), the git hook (`pre-push`), an installer
 (`install.sh`) and self-tests. It does not ship a scheduler, a CI service or any network
 component.
 
@@ -82,6 +82,37 @@ A repo can commit `.prepush-ci.json` with regexes matched against `workflow::job
 
 Skipped steps are still listed in the summary as skipped by that file. `PREPUSH_CI_SKIP=1 git push`
 bypasses everything once and prints that nothing was checked.
+
+## Independent review before the push
+
+Green local checks do not find logic errors. Those come back after the push as review
+findings, each one a follow-up commit and another full CI run. A local run cannot find
+them, a second reader can, and it is cheaper before the push than after it.
+
+On a `claude/`, `codex/` or `gemini/` branch whose diff against the base is over 10 lines,
+the push is blocked until a receipt exists for those exact changes:
+
+1. Someone other than the author reviews the diff. Use a fresh reviewer agent that sees the
+   diff and the repo's rules file but not the author's reasoning, or Codex where it is signed
+   in, or a peer thread. Fix every P1 and P2.
+2. Record it with the command the block message prints, for example
+   `python3 ~/.local/share/prepush-ci/review_gate.py record --reviewer <name> --verdict clean --sha <sha> --base main`.
+3. Push. The receipt is keyed to a hash of the branch's own diff (whitespace included), so a rebase or a merge
+   of the base does not void it, and any change to the code after the review does.
+
+Details that matter:
+
+- The decision is made before any workflow step of the pushed commit runs, so a step cannot
+  write its own receipt.
+- If the change cannot be measured (no `origin/<base>`, no merge base in a shallow clone),
+  the push is blocked with that reason. It never passes because a diff failed.
+- A commit pushed to several refs is gated if any of them is an agent branch.
+- `PREPUSH_CI_SKIP` skips the CI steps only. `PREPUSH_REVIEW_SKIP=1` bypasses the review,
+  loudly.
+- Set `{"review": "off"}` in `.prepush-ci.json` on the base branch to turn it off for a
+  repo. A branch cannot turn it off for itself: the setting is read from the base.
+- The receipt is an honor-system record, not proof. Code on your machine can still write one
+  by hand. It stops the usual failure, pushing with no second look, and leaves a name to ask.
 
 ## Trust boundary
 
