@@ -23,9 +23,10 @@
 # workflow_run conclusion.
 #
 # Two trigger paths, one gate. The workflow_run trigger fires when the checks
-# workflow completes. The pull_request_target(ready_for_review, labeled) trigger
-# re-evaluates a PR when a draft is flipped to ready or a label is applied:
-# neither transition fires a new checks run, so without them a PR whose
+# workflow completes. A second workflow_run trigger fires when "Merge gate
+# signal" (merge-gate-signal.yml) completes, which happens when a draft is
+# flipped to ready or the approval label is applied: neither transition fires
+# a new checks run, so without it a PR whose
 # checks went green DURING the draft window, or before the operator applied
 # the approval label, would sit unmerged until a hand-merge. All paths run
 # the SAME considerPR() gate.
@@ -44,11 +45,12 @@ name: Auto-merge agent PRs
 
 on:
   workflow_run:
-    workflows: ["Required checks"]   # EDIT ME: must match checks.yml `name:`
+    workflows: ["Required checks", "Merge gate signal"]   # EDIT ME: must match checks.yml `name:`
     types: [completed]
-  # Run the privileged gate from the base branch, never from the PR merge ref.
-  pull_request_target:
-    types: [ready_for_review, labeled]
+  # GitHub blocks pull_request_target in public repositories from
+  # 2026-12-02, so the ready and labeled transitions reach this gate through
+  # the unprivileged signal workflow instead. workflow_run always runs this
+  # file from the default branch, never from the PR.
   # Both paths above are events, and GitHub sometimes drops events. When both
   # are dropped for the same PR, that PR sits green and unmergeable with
   # nothing to re-run, because a run that was never created cannot be re-run.
@@ -78,8 +80,7 @@ jobs:
   automerge:
     runs-on: ubuntu-latest
     if: >-
-      github.event_name == 'pull_request_target'
-      || github.event_name == 'workflow_dispatch'
+      github.event_name == 'workflow_dispatch'
       || github.event.workflow_run.conclusion == 'success'
     steps:
       - name: Squash-merge eligible non-draft PRs
@@ -163,7 +164,7 @@ jobs:
               const runTimes = runs
                 .filter((r) =>
                   r.head_sha === pr.head.sha &&
-                  ["pull_request", "pull_request_target"].includes(r.event) &&
+                  r.event === "pull_request" &&
                   (r.pull_requests || []).some((p) => p.number === pr.number))
                 .map((r) => at(r.created_at));
               if (runTimes.length === 0 || runTimes.includes(null)) {
@@ -327,12 +328,6 @@ jobs:
               for (const prRef of prs) {
                 await considerPR(prRef.number);
               }
-              return;
-            }
-
-            if (context.eventName === "pull_request_target") {
-              const pr = context.payload.pull_request;
-              await considerPR(pr.number);
               return;
             }
 
