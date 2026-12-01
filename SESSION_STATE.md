@@ -47,8 +47,9 @@ Source revisions: `origin/main` `26cfa69` (PR #214)
 ## Next steps (in order)
 
 1. Anything outside this repo that read `docs/jarvis-workflow-routing.json` or
-   `jarvis_routes` needs the new names; a search of the other portfolio repos has not
-   been run.
+   `jarvis_routes` needs the new names (`docs/workflow-routing.json`, `route_ids`).
+   A search of the other portfolio repos on 2026-12-01 found no remaining readers in the
+   repos this session could reach.
 2. Carried over from the 2026-11-10 refresh, not re-checked: `templates/memory-desk/gardener/promote.py`
    has no test; the memory desk states Python 3.8+ while CI checks 3.9 and 3.11; issue
    #185 preserves four `claude/*` heads, so confirm with the maintainer before deleting
