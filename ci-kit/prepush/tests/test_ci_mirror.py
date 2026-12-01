@@ -295,6 +295,77 @@ class HookEndToEnd(unittest.TestCase):
         r = self.commit_and_push('test "$CANARY_API_TOKEN" = canary-secret', env=env)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr)
 
+    def big_change(self):
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "feature")
+        return sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+
+    def record_review(self, reviewer="peer"):
+        return sh(self.repo, sys.executable, str(PREPUSH / "review_gate.py"), "record",
+                  "--reviewer", reviewer, "--verdict", "clean", check=False)
+
+    def test_large_agent_branch_push_needs_an_independent_review(self):
+        r = self.big_change()
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+        self.assertFalse(self.remote_has_branch())
+
+    def test_receipt_for_the_exact_tree_lets_the_push_through(self):
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "feature")
+        self.assertEqual(0, self.record_review().returncode)
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertTrue(self.remote_has_branch())
+
+    def test_code_changed_after_the_review_needs_a_new_review(self):
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "feature")
+        self.record_review()
+        (self.repo / "feature.txt").write_text("line\n" * 41)
+        sh(self.repo, "git", "commit", "-q", "-am", "tweak")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+
+    def test_review_bypass_is_loud(self):
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "feature")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False, env={"PREPUSH_REVIEW_SKIP": "1"})
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertIn("BYPASSED by PREPUSH_REVIEW_SKIP", r.stdout + r.stderr)
+
+    def test_non_agent_branch_is_not_gated(self):
+        sh(self.repo, "git", "checkout", "-q", "-b", "jovan/hand-edit")
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "feature")
+        r = sh(self.repo, "git", "push", "origin", "jovan/hand-edit", check=False)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
+    def test_a_pr_cannot_switch_off_its_own_review(self):
+        (self.repo / ".prepush-ci.json").write_text('{"review": "off"}')
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "feature plus self-exemption")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertNotEqual(0, r.returncode)
+
+    def test_base_branch_can_turn_the_review_off(self):
+        sh(self.repo, "git", "checkout", "-q", "main")
+        (self.repo / ".prepush-ci.json").write_text('{"review": "off"}')
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "opt out")
+        sh(self.repo, "git", "push", "-q", "origin", "main", check=False)
+        sh(self.repo, "git", "checkout", "-q", "claude/feature")
+        sh(self.repo, "git", "merge", "-q", "main")
+        r = self.big_change()
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
     def test_direct_push_to_base_is_reported_not_checked(self):
         sh(self.repo, "git", "checkout", "-q", "main")
         (self.repo / "x.txt").write_text("x")

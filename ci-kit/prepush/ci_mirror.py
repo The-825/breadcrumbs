@@ -698,6 +698,7 @@ def run_hook(remote, stdin_lines):
     repo = _git(".", "rev-parse", "--show-toplevel").stdout.strip()
     base = default_base(repo)
     shas = []
+    branches = {}
     for line in stdin_lines:
         parts = line.split()
         if len(parts) < 4:
@@ -710,9 +711,20 @@ def run_hook(remote, stdin_lines):
             continue
         if local_sha not in shas:
             shas.append(local_sha)
+            branches[local_sha] = remote_ref[len("refs/heads/"):]
     rc = 0
     for sha in shas:
         rc = max(rc, verify(repo, sha, base))
+    if rc == 0 and not os.environ.get("PREPUSH_REVIEW_SKIP"):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import review_gate
+        for sha in shas:
+            ok, msg = review_gate.check(repo, sha, branches[sha], base)
+            print("prepush-review: %s" % (msg or "not required for this branch or size") if ok
+                  else "prepush-review: push blocked, %s" % msg)
+            rc = max(rc, 0 if ok else 1)
+    elif os.environ.get("PREPUSH_REVIEW_SKIP"):
+        print("prepush-review: BYPASSED by PREPUSH_REVIEW_SKIP. No independent review was required.", file=sys.stderr)
     return rc
 
 

@@ -3,7 +3,7 @@
 Run the same steps CI will run, on the commit you are about to push, before you push it.
 
 Assumes: git, bash, Python 3.9 or later (standard library only), and GitHub Actions workflow
-files. Ships: the runner (`ci_mirror.py`), the git hook (`pre-push`), an installer
+files. Ships: the runner (`ci_mirror.py`), the review-receipt gate (`review_gate.py`), the git hook (`pre-push`), an installer
 (`install.sh`) and self-tests. It does not ship a scheduler, a CI service or any network
 component.
 
@@ -82,6 +82,28 @@ A repo can commit `.prepush-ci.json` with regexes matched against `workflow::job
 
 Skipped steps are still listed in the summary as skipped by that file. `PREPUSH_CI_SKIP=1 git push`
 bypasses everything once and prints that nothing was checked.
+
+## Independent review before the push
+
+Green local checks do not find logic errors. Those come back after the push as review
+findings, each one a follow-up commit and another full CI run. Counting the pushes after a
+red check against the pushes after a review comment on one set of agent PRs, the review
+comments drove far more of the re-pushes. So the hook also requires a second look.
+
+On a `claude/`, `codex/` or `gemini/` branch whose diff against the base is over 10 lines,
+the push is blocked until a receipt exists for that exact tree:
+
+1. Someone other than the author reviews the diff. Use a fresh reviewer agent that sees the
+   diff and the repo's rules file but not the author's reasoning, or Codex where it is signed
+   in, or a peer thread. Fix every P1 and P2.
+2. Record it: `python3 ~/.local/share/prepush-ci/review_gate.py record --reviewer <name> --verdict clean`
+3. Push. Any change to the code after the review needs a new review, because the receipt is
+   keyed to the tree, not the commit message or the rebase.
+
+The receipt is an honor-system record, not proof. It stops the usual failure, pushing with no
+second look at all, and leaves a name to ask. `PREPUSH_REVIEW_SKIP=1` bypasses it loudly.
+Set `{"review": "off"}` in `.prepush-ci.json` on the base branch to turn it off for a repo.
+A branch cannot turn it off for itself: the setting is read from the base.
 
 ## Trust boundary
 
