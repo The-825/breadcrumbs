@@ -31,9 +31,13 @@
 # APPROVED PRs ONLY. Every base merge re-runs the full check set, so updating
 #   every open agent PR on every merge multiplies CI by the number of open PRs.
 #   Updates run only for PRs carrying an approval label (APPROVAL_LABELS), the
-#   ones about to merge, and also when one of those labels is applied so an
-#   approved PR that is already behind catches up at once. PRs without the
-#   label are still checked for conflicts and flagged, never merged into.
+#   ones about to merge. PRs without the label are still checked for conflicts
+#   and flagged, never merged into. There is deliberately no `pull_request`
+#   label trigger: that event runs the PR's own copy of this file with the PAT
+#   in scope, so a branch author could edit the job and have it run with write
+#   authority once labeled. Push-to-base and manual dispatch run the base
+#   branch's copy only. An approved PR that is already behind when its label
+#   lands catches up on the next push to the base, or on a manual dispatch.
 #
 # A PAT IS REQUIRED TO UPDATE (fail closed without one):
 #   Pushes made with the default GITHUB_TOKEN create no workflow runs (GitHub's
@@ -83,11 +87,6 @@ name: Auto-update agent PR branches
 on:
   push:
     branches: [main]   # EDIT ME: your base branch (keep in sync with BASE below)
-  # Same-repo PRs only (this job selects same-repo heads). Replaces the
-  # pull_request_target trigger, which GitHub blocks on public repos from
-  # 2026-12-02. A label other than the approval labels skips at the job level.
-  pull_request:
-    types: [labeled]
   workflow_dispatch: {}
 
 permissions:
@@ -99,12 +98,6 @@ permissions:
 jobs:
   update-branches:
     name: Merge base into approved agent PR branches
-    if: >-
-      github.event_name != 'pull_request'
-      || github.event.label.name == 'ship-it'
-      || github.event.label.name == 'greenlight'
-    # Job-level, not workflow-level: a label event this job skips (such as the
-    # conflict label this sweep adds itself) must not cancel a sweep in progress.
     concurrency:
       group: auto-update-branches
       cancel-in-progress: true

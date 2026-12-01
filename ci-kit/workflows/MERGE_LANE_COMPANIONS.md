@@ -70,8 +70,9 @@ When the base branch moves, server-side update-branch every open agent PR that c
 the approval label and is behind (zero checkout cost). This is what re-fires checks: a PR
 that went green before a sibling merged is green against the old base, and updating the
 branch makes the gate's evidence current, so two PRs that each pass alone are tested
-together before the second merges. It runs on a push to the base and when an approval
-label is applied. PRs without the label are never updated (every update re-runs the full
+together before the second merges. It runs on a push to the base or by manual dispatch,
+never on a label event: a `pull_request` trigger would run the PR's own copy of the
+workflow with the PAT in scope. PRs without the label are never updated (every update re-runs the full
 check set, so updating all of them multiplies Actions minutes by the open-PR count); a
 conflicted PR is flagged either way, with one `needs-conflict-resolution` label and one
 comment naming the resolution recipe, no repeat comments, cleared by the next clean
