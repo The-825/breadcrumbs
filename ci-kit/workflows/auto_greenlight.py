@@ -17,7 +17,9 @@ A PR earns the approval label only when ALL of these hold on its current head:
      deletes or renames nothing. Those still wait for a human label.
 
 A label that is already present is left alone. A new push changes the head,
-so every rule is evaluated again on the next run. The script never merges;
+so every rule is evaluated again on the next run; the workflow's strip job
+removes the label on that push, and after labeling the script re-reads the
+head and withdraws the label if a push landed mid-evaluation. The script never merges;
 it applies the label and asks the merge gate to re-evaluate.
 """
 from __future__ import annotations
@@ -188,10 +190,20 @@ def main() -> int:
         if ok:
             subprocess.run(["gh", "api", "-X", "POST", f"repos/{repo}/issues/{n}/labels",
                             "-f", f"labels[]={label}"], check=True, capture_output=True, timeout=60)
-            if gate:
-                subprocess.run(["gh", "workflow", "run", gate, "--repo", repo, "-f", f"pr_number={n}"],
-                               capture_output=True, timeout=60)
-            why = f"labeled {label} on {sha[:7]}"
+            # A push between the evaluation above and the label would leave an
+            # approval on a head nobody checked, and its synchronize event ran
+            # before the label existed, so the strip job had nothing to remove.
+            # Re-read the head after labeling and withdraw if it moved.
+            now = gh_json(f"repos/{repo}/pulls/{n}")["head"]["sha"]
+            if now != sha:
+                subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/issues/{n}/labels/{label}"],
+                               check=True, capture_output=True, timeout=60)
+                why = f"head moved {sha[:7]} -> {now[:7]} while labeling; label withdrawn"
+            else:
+                if gate:
+                    subprocess.run(["gh", "workflow", "run", gate, "--repo", repo, "-f", f"pr_number={n}"],
+                                   capture_output=True, timeout=60)
+                why = f"labeled {label} on {sha[:7]}"
         summary.append(f"| #{n} | {why} |")
         print(f"#{n}: {why}")
     path = os.environ.get("GITHUB_STEP_SUMMARY")
