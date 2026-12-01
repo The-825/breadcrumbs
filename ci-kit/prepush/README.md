@@ -1,0 +1,109 @@
+# Pre-push CI mirror
+
+Run the same steps CI will run, on the commit you are about to push, before you push it.
+
+Assumes: git, bash, Python 3.9 or later (standard library only), and GitHub Actions workflow
+files. Ships: the runner (`ci_mirror.py`), the git hook (`pre-push`), an installer
+(`install.sh`) and self-tests. It does not ship a scheduler, a CI service or any network
+component.
+
+## The problem
+
+A hand-written pre-push hook is a copy of a subset of CI. Every check that exists only in a
+workflow file is a failure that reaches a pull request, and every red pull request costs a
+re-run of the whole check set. The fix is rarely the check that just failed. It is that the
+hook and the workflow are two lists, and the second one grows without telling the first.
+
+This keeps one list. It reads the workflow files in the commit being pushed and runs their
+`run:` steps, so a step added to CI is checked locally on the next push with no edit here.
+
+## What it does
+
+1. Reads `.github/workflows/*.yml` from the commit being pushed (not the working tree).
+2. Makes a throwaway worktree of that commit and merges the freshly fetched base branch into
+   it, which is the tree a `pull_request` run actually tests.
+3. Runs every eligible `run:` step of every job that triggers on `pull_request`, in workflow
+   order, with the step's own `env`, `working-directory` and `shell`.
+4. Prints PASSED, FAILED or SKIPPED per step, with a reason for every skip. A failed step
+   blocks the push and prints the last lines of its output.
+
+## What it skips, and says so
+
+A check that cannot run reports SKIPPED, never PASSED. Skips are listed in the summary:
+
+| Skipped | Why |
+|---|---|
+| Steps with a `${{ }}` expression it cannot resolve, or an `if:` it cannot decide | Running them anyway would test something CI does not |
+| Steps that need secrets, call `gh`, or push | They need an account the local machine does not act as |
+| Jobs with `services:`, a `container:`, a matrix, or a non-Linux runner | Not reproducible with a plain shell |
+| Browser end-to-end runs | Heavy and needs a browser download. `PREPUSH_CI_E2E=1` includes them |
+| `npm audit` and similar | The result depends on live advisory data, not on your diff |
+| Steps that install system packages, and the steps after them in that job | Needs root; later steps assume the install happened |
+| A step whose command is not installed, or that fails only on a missing package | An environment gap says nothing about your change |
+| A Node or Python step when the installed major is older than the workflow's `setup-node` or `setup-python` version | Unreliable results. A pinned toolchain under `~/.local/node<major>` is used when present |
+| A step that exceeds `PREPUSH_CI_STEP_TIMEOUT` seconds (default 600) | Not verified |
+
+Dependency installs (`npm ci`, `pip install`, `apt-get`) are not rerun as part of a step.
+When a lockfile exists and its `node_modules` does not, the workflow's own install line runs
+once in the real checkout. A shallow clone is unshallowed once, with tags, because steps
+that read history fail falsely on a shallow clone.
+
+If the branch does not merge cleanly with the base, the tool says so and tests the branch tip
+alone. A conflicted pull request gets no `pull_request` run from GitHub, so that is a finding,
+not a pass.
+
+## Install
+
+```
+sh ci-kit/prepush/install.sh [repo ...]     # default: every ./*/ that is a git repo
+```
+
+The installer copies the runner to `~/.local/share/prepush-ci`, writes a one-line shim at
+`.git/hooks/pre-push` in each repo, and sets a git template directory so repos cloned later
+get the shim too. It leaves alone any repo with its own `core.hooksPath` and any pre-push hook
+it did not write, and it installs a newer Node under `~/.local/node<major>` when a workflow
+needs one. It is idempotent and always exits 0, so putting it in an environment setup script
+cannot fail the session.
+
+Run by hand without installing:
+
+```
+python3 ci-kit/prepush/ci_mirror.py            # check HEAD
+python3 ci-kit/prepush/ci_mirror.py --list     # show the plan, run nothing
+```
+
+## Per-repo opt-outs
+
+A repo can commit `.prepush-ci.json` with regexes matched against `workflow::job::step`:
+
+```json
+{"skip": ["::e2e::", "slow-visual-diff"]}
+```
+
+Skipped steps are still listed in the summary as skipped by that file. `PREPUSH_CI_SKIP=1 git push`
+bypasses everything once and prints that nothing was checked.
+
+## Trust boundary
+
+The hook runs the steps of the commit you are pushing, with your user's file access. If a
+branch carries workflow code you did not write, that code runs here. Two guards limit the
+damage, and neither is a sandbox:
+
+- Steps get an allowlisted environment (PATH, locale, proxy and CA settings) and a scratch
+  `HOME` with no credential files. Tokens and keys in your shell are not passed. To forward
+  one on purpose, name it: `PREPUSH_CI_PASS_ENV=NAME1,NAME2`.
+- The network is not blocked and the filesystem is not isolated. A step can still read
+  files your user can read and call out over the network. Do not push a branch whose
+  workflows you have not read.
+
+## Limits
+
+- It mirrors the steps, not the runner. A step that depends on GitHub's runner image, cache
+  or services is skipped or may behave differently.
+- A repo with its own thorough pre-push hook (a tracked `.githooks` directory) keeps that hook
+  and is not given this one.
+- It runs the steps one after another, so a push takes about as long as the repo's CI would
+  take if its jobs ran in a single queue.
+
+Self-tests: `python3 -m unittest discover -s ci-kit/prepush/tests`. They include a push into a
+local bare remote that must be blocked by a failing step and let through by a passing one.

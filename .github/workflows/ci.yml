@@ -109,6 +109,7 @@ jobs:
           python3 -m unittest discover -s templates/concept-lineage
           python3 templates/ledger-tools/conclusions_audit.py --selftest
           python3 ci-kit/preflight/preflight.py --selftest
+          python3 -m unittest discover -s ci-kit/prepush/tests
           python3 ci-kit/workflows/greenlight_tiers.py --selftest
           python3 templates/ledger-tools/budget_loans.py --selftest
           python3 ci-kit/guards/guard_context_budget.py --selftest

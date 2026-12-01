@@ -1,0 +1,14 @@
+#!/bin/sh
+# Git pre-push hook: run the repo's own pull_request CI steps on the commit being pushed.
+# install.sh puts a one-line shim at .git/hooks/pre-push in each repo that calls this file. Git
+# passes the pushed refs on stdin, which ci_mirror.py reads. See README.md in this directory.
+set -u
+
+here=$(cd "$(dirname "$0")" && pwd)
+for candidate in python3 python; do
+  if "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 9))' </dev/null >/dev/null 2>&1; then
+    exec "$candidate" "$here/ci_mirror.py" --hook "$@"
+  fi
+done
+echo 'prepush-ci: Python 3.9 or later not found. NOTHING was checked.' >&2
+exit 0
