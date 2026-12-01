@@ -81,7 +81,7 @@ are separate evidence classes.
 - [ci-kit/preflight/preflight.py](ci-kit/preflight/preflight.py): catch the
   branch collision before you push; SKIPPED is never PASSED.
 - [ci-kit/prepush/](ci-kit/prepush/README.md): run the repo's own pull_request CI
-  steps locally before you push, so a red PR is found before the re-run.
+  steps locally before you push, plus a second reviewer's receipt on agent branches.
 
 ## Rules to paste into your own rules file
 

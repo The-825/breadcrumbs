@@ -692,12 +692,10 @@ def verify(repo, sha, base, list_only=False):
 
 
 def run_hook(remote, stdin_lines):
-    if os.environ.get("PREPUSH_CI_SKIP"):
-        print("prepush-ci: BYPASSED by PREPUSH_CI_SKIP. Nothing was checked.", file=sys.stderr)
-        return 0
     repo = _git(".", "rev-parse", "--show-toplevel").stdout.strip()
     base = default_base(repo)
     shas = []
+    branches = {}
     for line in stdin_lines:
         parts = line.split()
         if len(parts) < 4:
@@ -710,9 +708,26 @@ def run_hook(remote, stdin_lines):
             continue
         if local_sha not in shas:
             shas.append(local_sha)
+        branches.setdefault(local_sha, []).append(remote_ref[len("refs/heads/"):])
+    # Decided before any pushed workflow step runs, so a step cannot write its own receipt.
+    review = {}
+    if os.environ.get("PREPUSH_REVIEW_SKIP"):
+        print("prepush-review: BYPASSED by PREPUSH_REVIEW_SKIP. No independent review was required.", file=sys.stderr)
+    else:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import review_gate
+        for sha in shas:
+            review[sha] = review_gate.check(repo, sha, branches[sha], base)
     rc = 0
-    for sha in shas:
-        rc = max(rc, verify(repo, sha, base))
+    if os.environ.get("PREPUSH_CI_SKIP"):
+        print("prepush-ci: BYPASSED by PREPUSH_CI_SKIP. CI steps were not run. The review gate still applies.", file=sys.stderr)
+    else:
+        for sha in shas:
+            rc = max(rc, verify(repo, sha, base))
+    for sha, (ok, msg) in review.items():
+        print("prepush-review: %s" % (msg or "not required for this branch or size") if ok
+              else "prepush-review: push blocked, %s" % msg)
+        rc = max(rc, 0 if ok else 1)
     return rc
 
 

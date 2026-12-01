@@ -125,6 +125,7 @@
     ],
     "agent PRs keep failing CI after I push": [
       "ci-kit/prepush/ci_mirror.py",
+      "ci-kit/prepush/review_gate.py",
       "ci-kit/prepush/install.sh"
     ],
     "I need CI to enforce my rules, not prose": [
@@ -262,6 +263,13 @@
       "kind": "tool",
       "what": "Pre-push CI mirror: reads the workflow files of the commit being pushed and runs the pull_request run steps locally on that commit merged with the base branch. Every step it cannot faithfully run is listed SKIPPED with a reason, never counted as passed.",
       "assumes": "git, bash, Python 3.9+, GitHub Actions workflow files; PyYAML optional.",
+      "selftest": "python3 -m unittest discover -s ci-kit/prepush/tests"
+    },
+    {
+      "path": "ci-kit/prepush/review_gate.py",
+      "kind": "tool",
+      "what": "Independent-review receipt gate called by the pre-push hook: an agent branch with a diff over 10 lines cannot be pushed until someone other than the author has reviewed that exact tree and recorded a clean receipt. Honor-system record, not proof. The base branch can switch it off; the pushed commit cannot.",
+      "assumes": "git, Python 3.9+; agent branches named claude/, codex/ or gemini/. Ships the gate and the record command, not the reviewer.",
       "selftest": "python3 -m unittest discover -s ci-kit/prepush/tests"
     },
     {

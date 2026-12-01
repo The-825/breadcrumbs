@@ -295,6 +295,200 @@ class HookEndToEnd(unittest.TestCase):
         r = self.commit_and_push('test "$CANARY_API_TOKEN" = canary-secret', env=env)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr)
 
+    def big_change(self):
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "feature")
+        return sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+
+    def record_review(self, reviewer="peer"):
+        return sh(self.repo, sys.executable, str(PREPUSH / "review_gate.py"), "record",
+                  "--reviewer", reviewer, "--verdict", "clean", check=False)
+
+    def test_large_agent_branch_push_needs_an_independent_review(self):
+        r = self.big_change()
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+        self.assertFalse(self.remote_has_branch())
+
+    def test_receipt_for_the_exact_tree_lets_the_push_through(self):
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "feature")
+        self.assertEqual(0, self.record_review().returncode)
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertTrue(self.remote_has_branch())
+
+    def test_code_changed_after_the_review_needs_a_new_review(self):
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "feature")
+        self.record_review()
+        (self.repo / "feature.txt").write_text("line\n" * 41)
+        sh(self.repo, "git", "commit", "-q", "-am", "tweak")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+
+    def test_review_bypass_is_loud(self):
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "feature")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False, env={"PREPUSH_REVIEW_SKIP": "1"})
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertIn("BYPASSED by PREPUSH_REVIEW_SKIP", r.stdout + r.stderr)
+
+    def test_non_agent_branch_is_not_gated(self):
+        sh(self.repo, "git", "checkout", "-q", "-b", "jovan/hand-edit")
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "feature")
+        r = sh(self.repo, "git", "push", "origin", "jovan/hand-edit", check=False)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
+    def test_a_pr_cannot_switch_off_its_own_review(self):
+        (self.repo / ".prepush-ci.json").write_text('{"review": "off"}')
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "feature plus self-exemption")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+
+    def commit_big(self):
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "feature")
+
+    def test_small_diff_needs_no_review(self):
+        (self.repo / "tiny.txt").write_text("a\nb\n")
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "tiny")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
+    def test_unmeasurable_diff_blocks_instead_of_passing(self):
+        self.commit_big()
+        sh(self.repo, "git", "remote", "rename", "origin", "upstream")
+        sh(self.repo, "git", "update-ref", "-d", "refs/remotes/upstream/main")
+        r = sh(self.repo, "git", "push", "upstream", "claude/feature", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("could not be measured", r.stdout + r.stderr)
+
+    def test_same_commit_pushed_to_two_refs_is_gated_on_the_agent_ref(self):
+        self.commit_big()
+        r = sh(self.repo, "git", "push", "origin", "HEAD:tmp/x", "HEAD:claude/feature", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+
+    def test_blocked_message_names_the_exact_sha_to_record(self):
+        self.commit_big()
+        head = sh(self.repo, "git", "rev-parse", "HEAD").stdout.strip()
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertIn("--sha %s" % head, r.stdout + r.stderr)
+
+    def test_review_survives_a_rebase_onto_a_newer_base(self):
+        self.commit_big()
+        self.record_review()
+        sh(self.repo, "git", "checkout", "-q", "main")
+        (self.repo / "from_main.txt").write_text("x")
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "main moves")
+        sh(self.repo, "git", "push", "-q", "origin", "main")
+        sh(self.repo, "git", "checkout", "-q", "claude/feature")
+        sh(self.repo, "git", "rebase", "-q", "main")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
+    def test_whitespace_change_after_review_voids_it(self):
+        (self.repo / "m.py").write_text("if x:\n    a = 1\n    b = 2\n" + "# pad\n" * 20)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "m")
+        self.record_review()
+        (self.repo / "m.py").write_text("if x:\n    a = 1\nb = 2\n" + "# pad\n" * 20)
+        sh(self.repo, "git", "commit", "-q", "-am", "dedent")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+
+    def test_forced_diff_color_does_not_collapse_every_review_into_one(self):
+        sh(self.repo, "git", "config", "color.ui", "always")
+        (self.repo / "a.txt").write_text("a\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "a")
+        self.assertEqual(0, self.record_review().returncode)
+        (self.repo / "b.txt").write_text("b\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "b")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+
+    def test_non_utf8_content_can_be_reviewed_and_pushed(self):
+        (self.repo / "latin.txt").write_bytes(b"caf\xe9\n" * 30)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "latin")
+        blocked = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertIn("no independent review", blocked.stdout + blocked.stderr)
+        self.assertNotIn("Traceback", blocked.stderr)
+        self.assertEqual(0, self.record_review().returncode)
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
+    def test_crlf_conversion_after_review_voids_it(self):
+        (self.repo / "run.sh").write_bytes(b"echo hi\n" * 20)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "run")
+        self.record_review()
+        (self.repo / "run.sh").write_bytes(b"echo hi\r\n" * 20)
+        sh(self.repo, "git", "commit", "-q", "-am", "crlf")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+
+    def test_a_pure_rename_is_counted_as_small(self):
+        sh(self.repo, "git", "checkout", "-q", "main")
+        (self.repo / "old.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "old")
+        sh(self.repo, "git", "push", "-q", "origin", "main")
+        sh(self.repo, "git", "checkout", "-q", "claude/feature")
+        sh(self.repo, "git", "merge", "-q", "main")
+        sh(self.repo, "git", "mv", "old.txt", "new.txt")
+        sh(self.repo, "git", "commit", "-q", "-m", "rename")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
+    def test_ci_skip_does_not_skip_the_review_gate(self):
+        self.commit_big()
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False, env={"PREPUSH_CI_SKIP": "1"})
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+
+    def test_a_pushed_step_cannot_write_its_own_receipt(self):
+        gate = PREPUSH / "review_gate.py"
+        self.write_ci('%s record --reviewer self --verdict clean --sha HEAD' % ("python3 " + str(gate)))
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "ci writes receipt")
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "feature")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+
+    def test_base_branch_can_turn_the_review_off(self):
+        sh(self.repo, "git", "checkout", "-q", "main")
+        (self.repo / ".prepush-ci.json").write_text('{"review": "off"}')
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "opt out")
+        sh(self.repo, "git", "push", "-q", "origin", "main", check=False)
+        sh(self.repo, "git", "checkout", "-q", "claude/feature")
+        sh(self.repo, "git", "merge", "-q", "main")
+        r = self.big_change()
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
     def test_direct_push_to_base_is_reported_not_checked(self):
         sh(self.repo, "git", "checkout", "-q", "main")
         (self.repo / "x.txt").write_text("x")
