@@ -27,7 +27,7 @@ class SyncRendererTests(unittest.TestCase):
             root = pathlib.Path(tmp)
             source = root / "_cikit-src/ci-kit/workflows"
             source.mkdir(parents=True)
-            for name in ("greenlight-all.yml", "greenlight-command.yml"):
+            for name in ("greenlight-all.yml", "greenlight-command.yml", "auto-greenlight.yml", "auto_greenlight.py"):
                 shutil.copyfile(ROOT / "ci-kit/workflows" / name, source / name)
             env = os.environ.copy()
             env.update({
@@ -44,7 +44,7 @@ class SyncRendererTests(unittest.TestCase):
             )
             rendered = {
                 name: (root / ".github/workflows" / name).read_text(encoding="utf-8")
-                for name in ("greenlight-all.yml", "greenlight-command.yml")
+                for name in ("greenlight-all.yml", "greenlight-command.yml", "auto-greenlight.yml")
                 if (root / ".github/workflows" / name).exists()
             }
             return result, rendered
@@ -52,11 +52,14 @@ class SyncRendererTests(unittest.TestCase):
     def test_valid_values_render_without_yaml_injection(self):
         result, rendered = self.render()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(rendered), 2)
+        self.assertEqual(len(rendered), 3)
         for text in rendered.values():
             self.assertIn('APPROVAL_LABEL: "review #1"', text)
             self.assertIn("MERGE_GATE_WORKFLOW: automerge.yml", text)
         self.assertIn("AGENT_PREFIX: claude/,codex/", rendered["greenlight-all.yml"])
+        self.assertIn("AGENT_PREFIX: claude/,codex/", rendered["auto-greenlight.yml"])
+        self.assertIn("labels.*.name, 'review #1')", rendered["auto-greenlight.yml"])
+        self.assertNotIn("'ship-it'", rendered["auto-greenlight.yml"])
 
     def test_invalid_caller_values_fail_before_rendering(self):
         for value in (
@@ -64,6 +67,7 @@ class SyncRendererTests(unittest.TestCase):
             {"AGENT_PREFIX": "claude/\nMALICIOUS: true"},
             {"APPROVAL_LABEL": "review\nMALICIOUS: true"},
             {"APPROVAL_LABEL": "$" + "{{ github.token }}"},
+            {"APPROVAL_LABEL": "it's"},
             {"MERGE_GATE_WORKFLOW": "automerge.yml\nMALICIOUS: true"},
             {"APPROVED_LOGINS_JSON": '["operator\u0027s"]'},
             {"APPROVED_LOGINS_JSON": '["operator"]\nMALICIOUS: true'},

@@ -41,7 +41,7 @@ class GreenlightAllAuthorityTests(unittest.TestCase):
             root = pathlib.Path(tmp)
             source = root / "_cikit-src/ci-kit/workflows"
             source.mkdir(parents=True)
-            for name in ("greenlight-all.yml", "greenlight-command.yml"):
+            for name in ("greenlight-all.yml", "greenlight-command.yml", "auto-greenlight.yml", "auto_greenlight.py"):
                 shutil.copyfile(ROOT / "ci-kit/workflows" / name, source / name)
             if unrelated:
                 sweep_path = source / "greenlight-all.yml"

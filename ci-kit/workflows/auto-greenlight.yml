@@ -1,0 +1,94 @@
+# =============================================================
+# Auto-greenlight: label agent PRs that are provably safe to merge
+# =============================================================
+# TEMPLATE. Synced by sync-ci-kit.yml with auto_greenlight.py, which holds
+# the rules and copies to .github/scripts/auto_greenlight.py.
+# Assumes: a label-driven merge gate (automerge.yml) that accepts a
+# workflow_dispatch `pr_number` input, and the Codex GitHub reviewer.
+#
+# Problem it solves: green, reviewed agent PRs sat for days waiting for an
+# operator to click a label. This workflow applies the label itself, but only
+# when CI is green on the head, there is no conflict, Codex reviewed that
+# exact head with no unresolved findings, and the PR touches nothing on the
+# operator-only list (merge machinery, deploy, migrations, secrets,
+# dependency manifests, rules files, deletions and renames). Those still
+# wait for a human. It never merges; the merge gate does, with its own checks.
+#
+# Triggers: the Codex bot editing its review summary (that is when a review
+# finishes), a light weekday schedule as a backstop, and manual dispatch.
+# A push to a labeled PR removes the label (strip job), so an approval never
+# carries over to a head nobody reviewed; the next evaluation re-applies it
+# if the new head still qualifies.
+
+name: Auto-greenlight safe agent PRs
+
+on:
+  pull_request:
+    types: [synchronize]
+  issue_comment:
+    types: [created, edited]
+  schedule:
+    - cron: "17 15,18,21,0 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Evaluate one PR only (optional)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  checks: read
+  actions: write
+
+env:
+  APPROVAL_LABEL: ship-it   # EDIT ME: your operator approval label
+
+concurrency:
+  group: auto-greenlight-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number || 'sweep' }}
+  cancel-in-progress: false
+
+jobs:
+  strip:
+    name: Drop approval on new push
+    # Job-level so unlabeled pushes skip without spending a runner minute.
+    if: >
+      github.event_name == 'pull_request' &&
+      contains(github.event.pull_request.labels.*.name, 'ship-it')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Remove stale approval label
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api -X DELETE "repos/$REPO/issues/$PR/labels/$APPROVAL_LABEL" --silent
+          echo "Removed $APPROVAL_LABEL from #$PR after a new push."
+
+  label:
+    name: Label safe agent PRs
+    if: >
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.pull_request &&
+       github.event.comment.user.login == 'chatgpt-codex-connector[bot]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout default branch rules
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Evaluate and label
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ONLY_PR: ${{ github.event.issue.number || inputs.pr_number }}
+          AGENT_PREFIX: claude/,codex/ # EDIT ME: comma-separated agent branch namespaces
+          MERGE_GATE_WORKFLOW: automerge.yml   # EDIT ME: your merge gate's filename
+        run: python3 .github/scripts/auto_greenlight.py

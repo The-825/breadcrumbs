@@ -352,6 +352,13 @@
       "selftest": null
     },
     {
+      "path": "ci-kit/workflows/auto_greenlight.py",
+      "kind": "tool",
+      "what": "Auto-greenlight rules: labels an open agent PR only when CI is green on its head, it has no conflict, the Codex reviewer passed that exact head with no unresolved findings, and it touches no operator-only path (merge machinery, deploy, migrations, secrets, dependency manifests, rules files, deletions, renames). Never merges. Runs from auto-greenlight.yml.",
+      "assumes": "a label-driven merge gate that accepts a workflow_dispatch pr_number input, and the Codex GitHub reviewer; adapt EXCLUDED to your repo",
+      "selftest": null
+    },
+    {
       "path": "ci-kit/workflows/greenlight_tiers.py",
       "kind": "tool",
       "what": "Diff-tiered merge gate policy: docs-class changes merge on green with no label, everything else (and every deletion or rename) waits for the human approval label. Fail closed; the automerge workflow runs the base branch's copy.",
