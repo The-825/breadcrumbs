@@ -795,3 +795,8 @@ Ruling: The CI kit ships `auto-greenlight.yml` and `auto_greenlight.py`, synced 
 Why: Green, reviewed agent PRs were piling up behind a manual label, and the label added no information the checks did not already carry for low-risk changes.
 A new push to a labeled PR removes the label, so approval always binds to the head it was given for.
 Source: Maintainer direction of 2026-12-01.
+
+## D-88 · 2026-12-01 · ship-it is the single approval label
+Ruling: `ship-it` is the one approval label in every repo that runs the merge gate. Gates keep accepting `greenlight` as a deprecated alias so no old PR or in-flight label breaks, and the label is never deleted without its own ruling. The kit ships `labels.json` and `sync_labels.py` so every repo gets the same label set; the script never deletes.
+Why: Four repos accepted either label and six only the old one, so the owner had to guess which to apply based on the repo.
+Source: Maintainer decision-card answer of 2026-12-01.
