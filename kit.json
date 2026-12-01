@@ -123,6 +123,10 @@
       "ci-kit/preflight/preflight.py",
       "templates/ledger-tools/union-merge.md"
     ],
+    "agent PRs keep failing CI after I push": [
+      "ci-kit/prepush/ci_mirror.py",
+      "ci-kit/prepush/install.sh"
+    ],
     "I need CI to enforce my rules, not prose": [
       "ci-kit/guards",
       "ci-kit/workflows",
@@ -252,6 +256,20 @@
       "what": "Pre-push collision check: behind-base, cross-branch file overlap, placeholder commit subjects, repeated base merges, stale session-state handoffs. A check that cannot run reports SKIPPED, never PASSED.",
       "assumes": "git; other-branch data supplied as plain JSON.",
       "selftest": "python3 ci-kit/preflight/preflight.py --selftest"
+    },
+    {
+      "path": "ci-kit/prepush/ci_mirror.py",
+      "kind": "tool",
+      "what": "Pre-push CI mirror: reads the workflow files of the commit being pushed and runs the pull_request run steps locally on that commit merged with the base branch. Every step it cannot faithfully run is listed SKIPPED with a reason, never counted as passed.",
+      "assumes": "git, bash, Python 3.9+, GitHub Actions workflow files; PyYAML optional.",
+      "selftest": "python3 -m unittest discover -s ci-kit/prepush/tests"
+    },
+    {
+      "path": "ci-kit/prepush/install.sh",
+      "kind": "hook",
+      "what": "Idempotent installer for the CI mirror: copies the runner, writes a one-line pre-push shim in each repo and a git template directory, and provisions a newer Node when a workflow needs one. Always exits 0 so a setup script cannot fail on it.",
+      "assumes": "POSIX sh, git, Python 3.9+.",
+      "selftest": null
     },
     {
       "path": "templates/ledger-tools/capture_nudge.py",
