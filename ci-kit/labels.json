@@ -1,0 +1,22 @@
+{
+  "_note": "Standard PR and issue labels for every repo that runs the merge gate. sync_labels.py creates and updates these; it never deletes. ship-it is the one approval label. greenlight stays as an alias the gates still accept.",
+  "groups": {
+    "core": [
+      {"name": "ship-it", "color": "0E8A16", "description": "Scoped release approved through required checks and live verification"},
+      {"name": "greenlight", "color": "0E8A16", "description": "Deprecated alias for ship-it. Gates still accept it."},
+      {"name": "bug", "color": "D73A4A", "description": "Something is broken"},
+      {"name": "enhancement", "color": "A2EEEF", "description": "New feature or improvement"}
+    ],
+    "branch-updater": [
+      {"name": "needs-conflict-resolution", "color": "D93F0B", "description": "main could not be merged into this branch; owning session resolves same-turn on the feature branch"}
+    ],
+    "delete-guard": [
+      {"name": "deletion-approved", "color": "B60205", "description": "Owner approved the file deletions in this PR"}
+    ],
+    "dependabot": [
+      {"name": "dependencies", "color": "0366D6", "description": "Pull requests that update a dependency file"},
+      {"name": "github_actions", "color": "000000", "description": "Pull requests that update GitHub Actions code"},
+      {"name": "javascript", "color": "168700", "description": "Pull requests that update JavaScript code"}
+    ]
+  }
+}
