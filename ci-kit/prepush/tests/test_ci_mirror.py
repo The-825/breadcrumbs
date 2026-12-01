@@ -354,6 +354,70 @@ class HookEndToEnd(unittest.TestCase):
         sh(self.repo, "git", "commit", "-q", "-m", "feature plus self-exemption")
         r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
         self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+
+    def commit_big(self):
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "feature")
+
+    def test_small_diff_needs_no_review(self):
+        (self.repo / "tiny.txt").write_text("a\nb\n")
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "tiny")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
+    def test_unmeasurable_diff_blocks_instead_of_passing(self):
+        self.commit_big()
+        sh(self.repo, "git", "remote", "rename", "origin", "upstream")
+        sh(self.repo, "git", "update-ref", "-d", "refs/remotes/upstream/main")
+        r = sh(self.repo, "git", "push", "upstream", "claude/feature", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("could not be measured", r.stdout + r.stderr)
+
+    def test_same_commit_pushed_to_two_refs_is_gated_on_the_agent_ref(self):
+        self.commit_big()
+        r = sh(self.repo, "git", "push", "origin", "HEAD:tmp/x", "HEAD:claude/feature", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+
+    def test_blocked_message_names_the_exact_sha_to_record(self):
+        self.commit_big()
+        head = sh(self.repo, "git", "rev-parse", "HEAD").stdout.strip()
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertIn("--sha %s" % head, r.stdout + r.stderr)
+
+    def test_review_survives_a_rebase_onto_a_newer_base(self):
+        self.commit_big()
+        self.record_review()
+        sh(self.repo, "git", "checkout", "-q", "main")
+        (self.repo / "from_main.txt").write_text("x")
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "main moves")
+        sh(self.repo, "git", "push", "-q", "origin", "main")
+        sh(self.repo, "git", "checkout", "-q", "claude/feature")
+        sh(self.repo, "git", "rebase", "-q", "main")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
+    def test_ci_skip_does_not_skip_the_review_gate(self):
+        self.commit_big()
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False, env={"PREPUSH_CI_SKIP": "1"})
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+
+    def test_a_pushed_step_cannot_write_its_own_receipt(self):
+        gate = PREPUSH / "review_gate.py"
+        self.write_ci('%s record --reviewer self --verdict clean --sha HEAD' % ("python3 " + str(gate)))
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "ci writes receipt")
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "feature")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
 
     def test_base_branch_can_turn_the_review_off(self):
         sh(self.repo, "git", "checkout", "-q", "main")

@@ -2,9 +2,8 @@
 """Independent-review receipt gate for the pre-push hook.
 
 Local checks find red CI. They do not find the logic errors a second reviewer finds
-after the push, which is where most follow-up commits on agent PRs come from. This
-gate makes the second look happen before the push: an agent branch cannot be pushed
-until someone other than the author has reviewed that exact tree and left a receipt.
+after the push. This gate makes the second look happen before the push: an agent branch cannot be pushed
+until someone other than the author has reviewed those exact changes and left a receipt.
 
 Assumes: git, Python 3.9+, agent branches named claude/, codex/ or gemini/.
 Ships: the receipt format, the check the hook calls, and the record command.
@@ -24,29 +23,40 @@ import time
 AGENT_BRANCHES = ("claude/*", "codex/*", "gemini/*")
 SMALL_DIFF_LINES = 10
 RECEIPT_DIR = "prepush-review"
+FETCH_TIMEOUT = 60
 
 
-def _git(repo, *args):
-    return subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True)
+def _git(repo, *args, timeout=60):
+    return subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True, timeout=timeout)
 
 
-def tree_of(repo, sha):
-    return _git(repo, "rev-parse", "%s^{tree}" % sha).stdout.strip()
-
-
-def receipt_path(repo, tree):
+def receipt_path(repo, key):
     common = _git(repo, "rev-parse", "--git-common-dir").stdout.strip()
     common = common if os.path.isabs(common) else os.path.join(repo, common)
-    return os.path.join(common, RECEIPT_DIR, tree + ".json")
+    return os.path.join(common, RECEIPT_DIR, key + ".json")
 
 
-def changed_lines(repo, sha, base):
-    r = _git(repo, "diff", "--numstat", "origin/%s...%s" % (base, sha))
+def measure(repo, sha, base):
+    """Returns (changed_lines, patch_id) of the branch's own changes against the base, or
+    (None, reason) when they cannot be measured. A rebase or a merge of the base keeps
+    the patch id, so routine branch updates do not void a review."""
+    ref = "origin/%s" % base
+    if _git(repo, "rev-parse", "--verify", "-q", ref).returncode != 0:
+        try:
+            _git(repo, "fetch", "-q", "origin", base, timeout=FETCH_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            pass
+    stat = _git(repo, "diff", "--numstat", "%s...%s" % (ref, sha))
+    if stat.returncode != 0:
+        return None, "could not diff %s against %s (%s)" % (sha[:10], ref, (stat.stderr or "no merge base").strip().splitlines()[-1])
     total = 0
-    for line in r.stdout.splitlines():
-        a, b = (line.split("\t") + ["0", "0"])[:2]
-        total += (int(a) if a.isdigit() else 1000) + (int(b) if b.isdigit() else 1000)
-    return total
+    for line in stat.stdout.splitlines():
+        x, y = (line.split("\t") + ["0", "0"])[:2]
+        total += (int(x) if x.isdigit() else 1000) + (int(y) if y.isdigit() else 1000)
+    patch = _git(repo, "diff", "%s...%s" % (ref, sha))
+    pid = subprocess.run(["git", "-C", repo, "patch-id", "--stable"], input=patch.stdout,
+                         capture_output=True, text=True).stdout.split(" ")[0].strip()
+    return total, pid
 
 
 def review_mode(repo, base):
@@ -59,39 +69,48 @@ def review_mode(repo, base):
         return "required"
 
 
-def check(repo, sha, branch, base):
-    """Returns (ok, message)."""
-    if not any(fnmatch.fnmatch(branch, p) for p in AGENT_BRANCHES):
+def check(repo, sha, branches, base):
+    """Returns (ok, message). branches is every remote ref this commit is being pushed to."""
+    if isinstance(branches, str):
+        branches = [branches]
+    if not any(fnmatch.fnmatch(b, p) for b in branches for p in AGENT_BRANCHES):
         return True, ""
     if review_mode(repo, base) == "off":
         return True, ""
-    if changed_lines(repo, sha, base) <= SMALL_DIFF_LINES:
+    lines, key = measure(repo, sha, base)
+    script = os.path.abspath(__file__)
+    if lines is None:
+        return False, ("the size of this change could not be measured: %s.\n"
+                       "  Fetch the base (git fetch origin %s, git fetch --unshallow if shallow) and push again.\n"
+                       "  Bypass once and loudly: PREPUSH_REVIEW_SKIP=1 git push" % (key, base))
+    if lines <= SMALL_DIFF_LINES:
         return True, ""
-    tree = tree_of(repo, sha)
-    path = receipt_path(repo, tree)
+    path = receipt_path(repo, key)
     if os.path.exists(path):
         try:
             rec = json.load(open(path))
-            if rec.get("verdict") == "clean" and rec.get("tree") == tree:
+            if rec.get("verdict") == "clean" and rec.get("key") == key:
                 return True, "reviewed by %s" % rec.get("reviewer", "?")
         except ValueError:
             pass
-    script = os.path.abspath(__file__)
     return False, (
-        "no independent review of this exact code (tree %s).\n"
+        "no independent review of these changes (%d lines, id %s).\n"
         "  1. Have someone other than the author review the diff against origin/%s\n"
         "     (a fresh reviewer agent, Codex, or a peer thread). Fix every P1 and P2 finding.\n"
-        "  2. Record the clean result:  python3 %s record --reviewer <name> --verdict clean\n"
-        "  3. Push again. Changing the code after the review needs a new review.\n"
-        "  Bypass once and loudly: PREPUSH_REVIEW_SKIP=1 git push" % (tree[:10], base, script))
+        "  2. Record the clean result:\n"
+        "       python3 %s record --reviewer <name> --verdict clean --sha %s --base %s\n"
+        "  3. Push again. Changing the code after the review needs a new review; a rebase does not.\n"
+        "  Bypass once and loudly: PREPUSH_REVIEW_SKIP=1 git push" % (lines, key[:10], base, script, sha, base))
 
 
-def record(repo, sha, reviewer, verdict, note):
-    tree = tree_of(repo, sha)
-    path = receipt_path(repo, tree)
+def record(repo, sha, base, reviewer, verdict, note):
+    lines, key = measure(repo, sha, base)
+    if lines is None:
+        raise SystemExit("review_gate: %s" % key)
+    path = receipt_path(repo, key)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    rec = {"tree": tree, "head": sha, "reviewer": reviewer, "verdict": verdict,
-           "note": note, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    rec = {"key": key, "head": sha, "reviewer": reviewer, "verdict": verdict, "note": note,
+           "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     with open(path, "w") as f:
         json.dump(rec, f)
     return path
@@ -105,6 +124,7 @@ def main(argv=None):
     r.add_argument("--verdict", choices=("clean", "findings"), required=True)
     r.add_argument("--note", default="")
     r.add_argument("--sha", default="HEAD")
+    r.add_argument("--base", default="main")
     c = sub.add_parser("check", help="exit 0 when HEAD (or --sha) may be pushed")
     c.add_argument("--sha", default="HEAD")
     c.add_argument("--branch", default="")
@@ -116,7 +136,7 @@ def main(argv=None):
         if a.verdict != "clean":
             print("review_gate: verdict 'findings' is not recorded. Fix the findings, review again, record clean.")
             return 1
-        print("review_gate: receipt written to %s" % record(repo, sha, a.reviewer, a.verdict, a.note))
+        print("review_gate: receipt written to %s" % record(repo, sha, a.base, a.reviewer, a.verdict, a.note))
         return 0
     branch = a.branch or _git(repo, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
     ok, msg = check(repo, sha, branch, a.base)
