@@ -425,6 +425,41 @@ class HookEndToEnd(unittest.TestCase):
         self.assertNotEqual(0, r.returncode)
         self.assertIn("no independent review", r.stdout + r.stderr)
 
+    def test_non_utf8_content_can_be_reviewed_and_pushed(self):
+        (self.repo / "latin.txt").write_bytes(b"caf\xe9\n" * 30)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "latin")
+        blocked = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertIn("no independent review", blocked.stdout + blocked.stderr)
+        self.assertNotIn("Traceback", blocked.stderr)
+        self.assertEqual(0, self.record_review().returncode)
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
+    def test_crlf_conversion_after_review_voids_it(self):
+        (self.repo / "run.sh").write_bytes(b"echo hi\n" * 20)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "run")
+        self.record_review()
+        (self.repo / "run.sh").write_bytes(b"echo hi\r\n" * 20)
+        sh(self.repo, "git", "commit", "-q", "-am", "crlf")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("no independent review", r.stdout + r.stderr)
+
+    def test_a_pure_rename_is_counted_as_small(self):
+        sh(self.repo, "git", "checkout", "-q", "main")
+        (self.repo / "old.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        sh(self.repo, "git", "commit", "-q", "-m", "old")
+        sh(self.repo, "git", "push", "-q", "origin", "main")
+        sh(self.repo, "git", "checkout", "-q", "claude/feature")
+        sh(self.repo, "git", "merge", "-q", "main")
+        sh(self.repo, "git", "mv", "old.txt", "new.txt")
+        sh(self.repo, "git", "commit", "-q", "-m", "rename")
+        r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
     def test_ci_skip_does_not_skip_the_review_gate(self):
         self.commit_big()
         r = sh(self.repo, "git", "push", "origin", "claude/feature", check=False, env={"PREPUSH_CI_SKIP": "1"})

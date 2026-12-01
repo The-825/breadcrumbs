@@ -31,23 +31,29 @@ def _git(repo, *args, timeout=60):
     return subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True, timeout=timeout)
 
 
+def _gitb(repo, *args, timeout=60):
+    """Raw bytes: diffs can hold any encoding, and a decode error here would block a push forever."""
+    return subprocess.run(["git", "-C", repo] + list(args), capture_output=True, timeout=timeout)
+
+
 def receipt_path(repo, key):
     common = _git(repo, "rev-parse", "--git-common-dir").stdout.strip()
     common = common if os.path.isabs(common) else os.path.join(repo, common)
     return os.path.join(common, RECEIPT_DIR, key + ".json")
 
 
-def _diff_key(text):
-    """Hash of the diff with the parts a rebase changes removed (blob ids, hunk line
-    numbers) and everything else kept, whitespace included: indentation changes behavior."""
+def _diff_key(raw):
+    """Hash of the diff bytes with the parts a rebase changes removed (blob ids, hunk line
+    numbers) and everything else kept, whitespace and line endings included: indentation
+    and CRLF change behavior. Splits on newline bytes only."""
     keep = []
-    for line in text.splitlines():
-        if line.startswith("index "):
+    for line in raw.split(b"\n"):
+        if line.startswith(b"index "):
             continue
-        if line.startswith("@@"):
-            line = "@@" + line[line.find("@@", 2) + 2:]
+        if line.startswith(b"@@"):
+            line = b"@@" + line[line.find(b"@@", 2) + 2:]
         keep.append(line)
-    return hashlib.sha256("\n".join(keep).encode("utf-8", "surrogateescape")).hexdigest()
+    return hashlib.sha256(b"\n".join(keep)).hexdigest()
 
 
 def measure(repo, sha, base):
@@ -60,14 +66,17 @@ def measure(repo, sha, base):
             _git(repo, "fetch", "-q", "origin", base, timeout=FETCH_TIMEOUT)
         except subprocess.TimeoutExpired:
             pass
-    stat = _git(repo, "diff", "--numstat", "%s...%s" % (ref, sha))
+    stat = _gitb(repo, "diff", "--numstat", "-z", "--no-color", "%s...%s" % (ref, sha))
     if stat.returncode != 0:
-        return None, "could not diff %s against %s (%s)" % (sha[:10], ref, (stat.stderr or "no merge base").strip().splitlines()[-1])
+        why = (stat.stderr.decode("utf-8", "replace").strip().splitlines() or ["no merge base"])[-1]
+        return None, "could not diff %s against %s (%s)" % (sha[:10], ref, why)
     total = 0
-    for line in stat.stdout.splitlines():
-        x, y = (line.split("\t") + ["0", "0"])[:2]
-        total += (int(x) if x.isdigit() else 1000) + (int(y) if y.isdigit() else 1000)
-    patch = _git(repo, "diff", "--no-color", "--no-ext-diff", "--no-textconv", "--binary", "%s...%s" % (ref, sha))
+    for rec in stat.stdout.split(b"\0"):
+        x, tab, rest = rec.partition(b"\t")
+        y = rest.partition(b"\t")[0]
+        if tab:
+            total += (int(x) if x.isdigit() else 1000) + (int(y) if y.isdigit() else 1000)
+    patch = _gitb(repo, "diff", "--no-color", "--no-ext-diff", "--no-textconv", "--binary", "%s...%s" % (ref, sha))
     if patch.returncode != 0 or (total and not patch.stdout.strip()):
         return None, "could not read the diff of %s against %s" % (sha[:10], ref)
     return total, _diff_key(patch.stdout)
