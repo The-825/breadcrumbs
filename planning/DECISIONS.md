@@ -784,3 +784,8 @@ Source: Maintainer direction of 2026-11-26.
 Ruling: `checklists/policy-to-controls.md` ships. It maps each line of a written AI use policy to the control that enforces it, the layer it runs at and the evidence it leaves, and it says per row whether the mechanism ships in this kit or is pattern only.
 Why: Teams are being told to write an AI use policy, and a written rule with no control behind it does not change what an agent does. The kit already ships most of the controls; nothing connected them to the policy.
 Source: Maintainer direction of 2026-11-28.
+
+## D-86 · 2026-12-01 · Crediting the maintainer's employer is allowed, data is not
+Ruling: D-5's "no employer" clause is narrowed. Public docs, PR bodies and case studies may name UCR and the maintainer's role there as credit for where a pattern came from. Everything else in D-5 stands: no narrating a scrub, no private repo, no book, no business strategy, and no student data, PII, individual records or operational specifics (schemas, live figures, staff or student detail) in any form.
+Why: The earlier blanket rule over-reached. The concern was accidental data leakage, not the name, and a named, real origin adds credibility to a kit whose argument is that these patterns survived production. A local `.provenance-terms` file that lists the employer should drop it, or the guard will keep blocking text the rule now allows.
+Source: Maintainer direction of 2026-12-01.
