@@ -119,6 +119,8 @@ jobs:
               raise SystemExit("approval_label must be a nonempty, single-line label")
           if "$" + "{{" in approval_label:
               raise SystemExit("approval_label cannot contain a GitHub Actions expression")
+          if "'" in approval_label:
+              raise SystemExit("approval_label cannot contain a single quote")
           agent_prefix = os.environ["AGENT_PREFIX"]
           prefixes = agent_prefix.split(",")
           if any(not re.fullmatch(r"[A-Za-z0-9._-]+/", p) for p in prefixes):
@@ -197,6 +199,8 @@ jobs:
               "Auto-greenlight safe agent PRs",
               [
                   (r'^(\s*APPROVAL_LABEL:\s*)\S+(.*)$', lambda m: m.group(1) + json.dumps(approval_label) + m.group(2)),
+                  (r"contains\(github\.event\.pull_request\.labels\.\*\.name, '.*?'\)",
+                   lambda m: "contains(github.event.pull_request.labels.*.name, '" + approval_label + "')"),
                   (r'^(\s*AGENT_PREFIX:\s*)\S+(.*)$', lambda m: m.group(1) + agent_prefix + m.group(2)),
                   (r'^(\s*MERGE_GATE_WORKFLOW:\s*)\S+(.*)$', lambda m: m.group(1) + merge_gate_workflow + m.group(2)),
               ],

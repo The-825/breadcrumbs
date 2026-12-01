@@ -793,4 +793,5 @@ Source: Maintainer direction of 2026-12-01.
 ## D-87 · 2026-12-01 · Safe agent PRs get the approval label automatically
 Ruling: The CI kit ships `auto-greenlight.yml` and `auto_greenlight.py`, synced to every consuming repo. The approval label is applied without an operator when CI is green on the head, there is no conflict, the Codex review of that head is clean, and no operator-only path changed. Merge machinery, deploy, migrations, secrets, dependency manifests, rules files, deletions and renames still wait for a human label.
 Why: Green, reviewed agent PRs were piling up behind a manual label, and the label added no information the checks did not already carry for low-risk changes.
+A new push to a labeled PR removes the label, so approval always binds to the head it was given for.
 Source: Maintainer direction of 2026-12-01.

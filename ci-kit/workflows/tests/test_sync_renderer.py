@@ -58,6 +58,8 @@ class SyncRendererTests(unittest.TestCase):
             self.assertIn("MERGE_GATE_WORKFLOW: automerge.yml", text)
         self.assertIn("AGENT_PREFIX: claude/,codex/", rendered["greenlight-all.yml"])
         self.assertIn("AGENT_PREFIX: claude/,codex/", rendered["auto-greenlight.yml"])
+        self.assertIn("labels.*.name, 'review #1')", rendered["auto-greenlight.yml"])
+        self.assertNotIn("'ship-it'", rendered["auto-greenlight.yml"])
 
     def test_invalid_caller_values_fail_before_rendering(self):
         for value in (
@@ -65,6 +67,7 @@ class SyncRendererTests(unittest.TestCase):
             {"AGENT_PREFIX": "claude/\nMALICIOUS: true"},
             {"APPROVAL_LABEL": "review\nMALICIOUS: true"},
             {"APPROVAL_LABEL": "$" + "{{ github.token }}"},
+            {"APPROVAL_LABEL": "it's"},
             {"MERGE_GATE_WORKFLOW": "automerge.yml\nMALICIOUS: true"},
             {"APPROVED_LOGINS_JSON": '["operator\u0027s"]'},
             {"APPROVED_LOGINS_JSON": '["operator"]\nMALICIOUS: true'},

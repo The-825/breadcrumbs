@@ -59,6 +59,11 @@ renames). Anything that misses a condition waits for a human, exactly as before.
 when the Codex bot edits its review summary, on a light weekday schedule, and on manual
 dispatch, then asks the merge gate to re-evaluate. It never merges.
 
+A push to a PR that carries the label removes it. Without that, an approval given to one
+head would still be on the PR after a later push, and a label-only gate would merge code
+nobody reviewed. The job is skipped at the job level when the label is absent, so
+ordinary pushes cost no runner time.
+
 ### `auto-update-branches.yml`: keep agent branches current
 
 When the base branch moves, server-side update-branch every open agent PR that is behind
