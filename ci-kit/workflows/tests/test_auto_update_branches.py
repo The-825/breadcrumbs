@@ -48,6 +48,10 @@ repo = state["repo"]
 n = str(state["pr"]["number"])
 body = None
 if method != "GET":
+    # A successful update-branch moves the head to the commit the scenario names.
+    if method == "PUT" and path.endswith("/update-branch") and state.get("new_head"):
+        state["pr"]["head"]["sha"] = state["new_head"]
+        json.dump(state, open(os.environ["FAKE_STATE"], "w"))
     sys.exit(0)
 if path.startswith(f"repos/{repo}/labels/"):
     body = {}
@@ -55,6 +59,8 @@ elif path.startswith(f"repos/{repo}/pulls?"):
     body = [state["pr"]]
 elif path == f"repos/{repo}/pulls/{n}":
     body = state["pr"]
+elif path.startswith(f"repos/{repo}/commits/"):
+    body = state["commits"][path.rsplit("/", 1)[1]]
 elif path.startswith(f"repos/{repo}/compare/"):
     body = {"behind_by": state["behind"]}
 elif path.startswith(f"repos/{repo}/actions/runs"):
@@ -80,10 +86,23 @@ def pr(labels, mstate="clean"):
     }
 
 
-def run(labels, *, pat, runs_at, labeled_at, behind=2):
+OLD, NEW = "a" * 40, "b" * 40
+
+
+def update_commit(parent=OLD, committer="web-flow", verified=True):
+    return {
+        "parents": [{"sha": parent}, {"sha": "c" * 40}],
+        "committer": {"login": committer},
+        "commit": {"verification": {"verified": verified}},
+    }
+
+
+def run(labels, *, pat, runs_at, labeled_at, behind=2, new_commit=None):
     runs = [{"head_sha": "a" * 40, "created_at": runs_at, "pull_requests": [{"number": 7}]}] if runs_at else []
+    runs.append({"head_sha": NEW, "created_at": "2026-12-01T12:30:00Z", "pull_requests": [{"number": 7}]})
     timeline = [{"event": "labeled", "label": {"name": "ship-it"}, "created_at": labeled_at}] if labeled_at else []
-    state = {"repo": "o/r", "pr": pr(labels), "behind": behind, "runs": runs, "timeline": timeline}
+    state = {"repo": "o/r", "pr": pr(labels), "behind": behind, "runs": runs, "timeline": timeline,
+             "new_head": NEW, "commits": {NEW: new_commit or update_commit()}}
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
         (tmp / "gh").write_text(FAKE_GH)
@@ -110,6 +129,17 @@ class UpdaterTests(unittest.TestCase):
         self.assertIn("-X PUT repos/o/r/pulls/7/update-branch", log)
         self.assertIn("-X DELETE repos/o/r/issues/7/labels/ship-it", log)
         self.assertIn("-X POST repos/o/r/issues/7/labels", log)
+
+    def test_head_that_is_not_the_update_commit_gets_no_approval(self):
+        # Someone pushed during the wait: the head's first parent is not the
+        # approved head, so the label must not be re-applied.
+        for bad in (update_commit(parent="d" * 40), update_commit(committer="someone"), update_commit(verified=False)):
+            done, log = run(["ship-it"], pat=True, runs_at="2026-12-01T10:00:00Z",
+                            labeled_at="2026-12-01T11:00:00Z", new_commit=bad)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn("update-branch", log)
+            self.assertNotIn("DELETE repos/o/r/issues/7/labels/ship-it", log)
+            self.assertIn("not the update commit", done.stdout + done.stderr)
 
     def test_stale_approval_is_updated_but_not_refreshed(self):
         done, log = run(["ship-it"], pat=True, runs_at="2026-12-01T12:00:00Z", labeled_at="2026-12-01T11:00:00Z")

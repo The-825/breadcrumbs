@@ -183,11 +183,27 @@ jobs:
 
           # After a clean update by the PAT, wait for the new head's pull_request
           # run, then re-apply the label so its `labeled` event is newer than that
-          # run and the gate reads the new head as approved.
+          # run and the gate reads the new head as approved. The approval carries
+          # over only to the exact commit GitHub made for this update: a signed
+          # web-flow merge whose first parent is the head that was approved. Any
+          # other head (a push that landed during the wait) gets no relabel.
+          is_update_commit() {
+            local sha="$1" old="$2"
+            gh api "repos/$REPO/commits/$sha" --jq "
+              (.parents | length == 2)
+              and (.parents[0].sha == \"$old\")
+              and (.committer.login == \"web-flow\")
+              and (.commit.verification.verified == true)" | grep -qx true
+          }
+
           relabel_new_head() {
-            local n="$1" lbl="$2" sha i found
+            local n="$1" lbl="$2" old="$3" sha i found
             for i in $(seq 1 12); do
               sha=$(gh api "repos/$REPO/pulls/$n" --jq '.head.sha') || return 1
+              if ! is_update_commit "$sha" "$old"; then
+                echo "::warning::PR #$n: head $sha is not the update commit for $old; approval not carried over"
+                return 1
+              fi
               found=$(gh api "repos/$REPO/actions/runs?head_sha=$sha&event=pull_request&per_page=100" \
                 --jq "[.workflow_runs[] | select(.head_sha == \"$sha\")] | length") || return 1
               [ "${found:-0}" -gt 0 ] && break
@@ -199,6 +215,11 @@ jobs:
             fi
             gh api -X DELETE "repos/$REPO/issues/$n/labels/$lbl" >/dev/null 2>&1 || true
             gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=$lbl" >/dev/null
+            if [ "$(gh api "repos/$REPO/pulls/$n" --jq '.head.sha')" != "$sha" ]; then
+              gh api -X DELETE "repos/$REPO/issues/$n/labels/$lbl" >/dev/null 2>&1 || true
+              echo "::warning::PR #$n: head moved while relabeling; approval removed"
+              return 1
+            fi
             echo "PR #$n: re-applied $lbl on the updated head"
           }
 
@@ -276,7 +297,7 @@ jobs:
               echo "PR #$n ($head_ref): updated (was $behind behind)"
               clear_label "$n" "$has_label"
               if [ "$was_fresh" = "true" ]; then
-                relabel_new_head "$n" "$approved_label" || true
+                relabel_new_head "$n" "$approved_label" "$head_sha" || true
               else
                 echo "PR #$n: approval was not fresh on the old head (or relabel is off); the operator re-approves the new head"
               fi
