@@ -586,6 +586,27 @@
       "what": "The aggregate gate: every file-scan guard in one pass, all violations reported, no short-circuit.",
       "assumes": "Bash and Python 3.9+; guards configured for your repo layout.",
       "selftest": null
+    },
+    {
+      "path": "ci-kit/labels.json",
+      "kind": "template",
+      "what": "The standard PR and issue labels as data: ship-it as the one approval label, greenlight kept as a deprecated alias, plus optional groups for the branch updater, delete guard and Dependabot.",
+      "assumes": "GitHub labels; edit the groups to match the workflows your repo runs.",
+      "selftest": null
+    },
+    {
+      "path": "ci-kit/sync_labels.py",
+      "kind": "tool",
+      "what": "Makes a repo's labels match labels.json: creates missing labels and fixes color or description drift. Dry run by default, never deletes a label. Its checks run as ci-kit/workflows/tests/test_sync_labels.py.",
+      "assumes": "Python 3.9+ and the GitHub CLI authenticated with issues write access to the target repo.",
+      "selftest": null
+    },
+    {
+      "path": "ci-kit/pr-labels-rules-block.md",
+      "kind": "template",
+      "what": "Eight-line marker-delimited rules block (PR labels and merge) to paste into every repo's rules file so the wording cannot drift between repos.",
+      "assumes": "A repo that runs the label-driven merge gate and auto-greenlight from this kit.",
+      "selftest": null
     }
   ]
 }

@@ -801,3 +801,8 @@ Ruling: When the base branch moves, `auto-update-branches.yml` merges it into ev
 Why: A prerequisite PR kept landing and follow-up PRs, tested only against the old base, either failed late or merged untested together. Updating every open PR on every merge would multiply CI minutes, so it is limited to the PRs about to merge.
 Supersedes the label-removal line of D-87 only for a clean base-only update by the updater; a push from anyone else still removes the label.
 Source: Maintainer direction of 2026-12-01.
+
+## D-89 · 2026-12-01 · ship-it is the single approval label
+Ruling: `ship-it` is the one approval label in every repo that runs the merge gate. Gates keep accepting `greenlight` as a deprecated alias so no old PR or in-flight label breaks, and the label is never deleted without its own ruling. The kit ships `labels.json` and `sync_labels.py` so every repo gets the same label set; the script never deletes.
+Why: Some repos accepted either label and others only the old one, so the owner had to guess which to apply based on the repo.
+Source: Maintainer decision-card answer of 2026-12-01.
