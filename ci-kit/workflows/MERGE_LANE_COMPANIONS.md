@@ -64,17 +64,28 @@ head would still be on the PR after a later push, and a label-only gate would me
 nobody reviewed. The job is skipped at the job level when the label is absent, so
 ordinary pushes cost no runner time.
 
-### `auto-update-branches.yml`: keep agent branches current
+### `auto-update-branches.yml`: keep approved agent branches current
 
-When the base branch moves, server-side update-branch every open agent PR that is behind
-(zero checkout cost). This is what re-fires checks: a PR that went green last Tuesday is
-green against last Tuesday's base, and updating the branch makes the gate's evidence
-current. On a merge conflict it applies one `needs-conflict-resolution` label and posts
-one comment naming the resolution recipe, idempotently (no comment spam on repeated
-firings); a later clean update removes the label automatically. The file's header
-carries the loop-termination argument for why the update -> checks -> automerge -> push
-cascade is bounded, and the token trade-off (a PAT makes the pushed merge commit re-fire
-checks; the default `GITHUB_TOKEN` updates the branch but fires no runs).
+When the base branch moves, server-side update-branch every open agent PR that carries
+the approval label and is behind (zero checkout cost). This is what re-fires checks: a PR
+that went green before a sibling merged is green against the old base, and updating the
+branch makes the gate's evidence current, so two PRs that each pass alone are tested
+together before the second merges. It runs on a push to the base or by manual dispatch,
+never on a label event: a `pull_request` trigger would run the PR's own copy of the
+workflow with the PAT in scope. PRs without the label are never updated (every update re-runs the full
+check set, so updating all of them multiplies Actions minutes by the open-PR count); a
+conflicted PR is flagged either way, with one `needs-conflict-resolution` label and one
+comment naming the resolution recipe, no repeat comments, cleared by the next clean
+update.
+
+It needs `AUTOMERGE_PAT`. A head pushed with `GITHUB_TOKEN` has no `pull_request` run,
+the gate dates a head from that run, so the approval reads as stale and the PR cannot
+merge until a real push lands. Without the secret the job updates nothing and says so in
+the log. With it, a clean update of a PR whose approval was fresh on the old head waits
+for the new head's `pull_request` run and re-applies the label, so the PR stays
+approved with the base merged in. An approval that was already stale is never refreshed.
+`RELABEL_AFTER_UPDATE: "false"` leaves re-approval to the operator. The header carries
+the loop-termination argument for the update -> checks -> merge -> push cascade.
 
 ### `../pull_request_template.md`: the judgment-only PR template
 

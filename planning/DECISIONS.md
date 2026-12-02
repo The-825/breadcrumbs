@@ -796,7 +796,13 @@ Why: Green, reviewed agent PRs were piling up behind a manual label, and the lab
 A new push to a labeled PR removes the label, so approval always binds to the head it was given for.
 Source: Maintainer direction of 2026-12-01.
 
-## D-88 · 2026-12-01 · ship-it is the single approval label
+## D-88 · 2026-12-01 · Approved PRs follow the base: update, recheck, keep the approval
+Ruling: When the base branch moves, `auto-update-branches.yml` merges it into every open approved agent PR and the checks re-run on that head, so a PR is tested together with the PR that landed first. It updates only under `AUTOMERGE_PAT` (a head pushed with `GITHUB_TOKEN` has no `pull_request` run, so its approval reads stale and the PR strands). When the approval was fresh on the old head and the merge was clean, the job re-applies the label on the new head. A stale approval is never refreshed, and unapproved PRs are never updated. The approval is carried only onto the exact signed web-flow update commit whose first parent is the approved head. The job runs only from the base branch's copy (push to base, manual dispatch), never from a `pull_request` label event.
+Why: A prerequisite PR kept landing and follow-up PRs, tested only against the old base, either failed late or merged untested together. Updating every open PR on every merge would multiply CI minutes, so it is limited to the PRs about to merge.
+Supersedes the label-removal line of D-87 only for a clean base-only update by the updater; a push from anyone else still removes the label.
+Source: Maintainer direction of 2026-12-01.
+
+## D-89 · 2026-12-01 · ship-it is the single approval label
 Ruling: `ship-it` is the one approval label in every repo that runs the merge gate. Gates keep accepting `greenlight` as a deprecated alias so no old PR or in-flight label breaks, and the label is never deleted without its own ruling. The kit ships `labels.json` and `sync_labels.py` so every repo gets the same label set; the script never deletes.
 Why: Some repos accepted either label and others only the old one, so the owner had to guess which to apply based on the repo.
 Source: Maintainer decision-card answer of 2026-12-01.

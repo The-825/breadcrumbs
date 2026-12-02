@@ -295,6 +295,52 @@ that trigger by default in public repositories from 2026-12-02
 and it hands fork events a write token, so the signal workflow replaces it. See
 GitHub's [event context reference](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).
 
+## Gotcha 17: a waiting PR must end the gate run green, or the red runs bury the real ones
+
+Four outcomes of a merge attempt on a correct PR are waiting states, not failures:
+the PR has merge conflicts with its base, the head moved after the checks passed, a
+sibling run is already merging it ("Merge already in progress"), and CI is still
+running or was cancelled by a newer push. A gate that fails red on each of these
+produced 13 red runs on green PRs in three days, so the red column stopped meaning
+anything. The reconcile step now ends a same-head conflict with a warning and a green
+run; the push that resolves it re-runs the gate.
+
+Do not turn a real error green. Keep three guards: the merge call still passes the
+exact head SHA, a different-head merge or a closed-unmerged PR still rethrows, and a
+405 or 409 with any other text still rethrows. `tests/test_automerge_contract.py`
+pins each of those.
+
+Gates that poll for CI inside a `pull_request_target` job need two more changes,
+or "end green" leaves the PR stuck. Add a `workflow_run` trigger on the CI workflow
+so a wait that gave up is picked up when CI completes, and serialize runs per PR with
+a concurrency group that falls back to the `workflow_run` PR number, never
+cancelling a run that is merging. Exit the wait loop at once when the PR head is no
+longer the head the run started on, because the run for the new head decides.
+
+## Gotcha 18: publishing a Pages site from a gate run needs a retry, a dedupe and a path check
+
+Merges made with `GITHUB_TOKEN` do not fire `push`, so a Pages workflow listens for the
+gate's `workflow_run`. That path has three failure modes that a `push` trigger with a
+`paths:` filter does not.
+
+- **`deploy-pages` finds no artifact.** The upload finalizes, and the next step looks the
+  artifact up a second later through an index that can lag. The error reads "No artifacts
+  named github-pages were found for this workflow run" on an upload that succeeded. Retry
+  the deploy step after a wait. Nothing was created by the failed attempt, so the retry is
+  safe.
+- **One merge publishes several times.** The gate runs more than once per merge (the CI
+  completion and the ready or label signal), and each run publishes. Check for a successful
+  `github-pages` deployment of the same SHA inside the deploy job, after the concurrency
+  group admits it, and skip the rebuild.
+- **Every merge publishes, site file or not.** The `paths:` filter never applies to
+  `workflow_run`. Read the merge commit's file list and publish only when it touches a path
+  the site is built from. An unknown or truncated list publishes, because a skipped publish
+  leaves a stale site and no red run to show it.
+
+A build that finds main already moved should skip the deploy and start a fresh run on
+current main, not fail red: failing hides that a republish is needed, and the commit that
+moved main may touch no site path and so never start one itself.
+
 ## Design trade-offs from two generations of this workflow
 
 The shipped file is the simplified distillation. An earlier, more elaborate production
