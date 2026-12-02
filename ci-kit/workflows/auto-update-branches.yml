@@ -28,16 +28,35 @@
 #      spam the PR.
 #   5. A successful update removes the label automatically.
 #
-# TOKEN CHOICE (a PAT preferred, GITHUB_TOKEN fallback):
-#   Pushes made with the default GITHUB_TOKEN do not create new workflow
-#   runs (GitHub's recursion guard). If update-branch runs under
-#   GITHUB_TOKEN, the merge commit it pushes to the PR head fires NO check
-#   runs, and a fail-closed merge gate ("zero check runs never merge")
-#   would strand the PR green-less until its next real event. Under a PAT
-#   (the same one your automerge uses, if it uses one) the push fires
-#   `synchronize` normally: checks re-run, the merge gate re-evaluates.
-#   With only GITHUB_TOKEN the job still updates branches correctly;
-#   checks then re-run on the next real event on the PR.
+# APPROVED PRs ONLY. Every base merge re-runs the full check set, so updating
+#   every open agent PR on every merge multiplies CI by the number of open PRs.
+#   Updates run only for PRs carrying an approval label (APPROVAL_LABELS), the
+#   ones about to merge. PRs without the label are still checked for conflicts
+#   and flagged, never merged into. There is deliberately no `pull_request`
+#   label trigger: that event runs the PR's own copy of this file with the PAT
+#   in scope, so a branch author could edit the job and have it run with write
+#   authority once labeled. Push-to-base and manual dispatch run the base
+#   branch's copy only. An approved PR that is already behind when its label
+#   lands catches up on the next push to the base, or on a manual dispatch.
+#
+# A PAT IS REQUIRED TO UPDATE (fail closed without one):
+#   Pushes made with the default GITHUB_TOKEN create no workflow runs (GitHub's
+#   recursion guard). The merge gate takes a head's time from the earliest
+#   `pull_request` run for that SHA, so a head pushed by GITHUB_TOKEN has no
+#   such run, its approval reads as stale, and the PR can never merge until a
+#   real push lands. Updating an approved PR without a PAT would strand it, so
+#   without AUTOMERGE_PAT this job only flags conflicts and updates nothing.
+#
+# KEEPING THE APPROVAL THROUGH A CLEAN UPDATE (RELABEL_AFTER_UPDATE):
+#   The update is a new head, so the approval label is stale by the gate's own
+#   rule. When the label was FRESH on the pre-update head (labeled after the
+#   head's first pull_request run and after any force push, the same test the
+#   gate runs) and the server-side merge was clean, the job waits for the new
+#   head's pull_request run and re-applies the label, so the new head is
+#   approved with the base merged in and the checks re-run on that head. A
+#   label that was already stale is never refreshed: the job cannot approve
+#   code nobody looked at. Set RELABEL_AFTER_UPDATE to false to leave the
+#   re-approval to the operator.
 #
 # LOOP-TERMINATION ARGUMENT (why this cannot run away):
 #   * This job pushes ONLY to PR head branches, never to the base branch.
@@ -70,31 +89,34 @@ on:
     branches: [main]   # EDIT ME: your base branch (keep in sync with BASE below)
   workflow_dispatch: {}
 
-concurrency:
-  group: auto-update-branches
-  cancel-in-progress: true
-
 permissions:
   contents: write        # update-branch pushes a merge commit to PR heads
   pull-requests: write   # labels + comments on PRs
   issues: write          # label creation + issue-API label removal
+  actions: read          # pull_request runs on the head, for the approval freshness test
 
 jobs:
   update-branches:
-    name: Merge base into open agent PR branches
+    name: Merge base into approved agent PR branches
+    concurrency:
+      group: auto-update-branches
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Update behind branches / flag conflicts
         env:
-          # Prefer a PAT so the pushed merge commit re-fires checks (see
-          # TOKEN CHOICE above). Falls back to GITHUB_TOKEN.
+          # A PAT so the pushed merge commit re-fires checks (see
+          # A PAT IS REQUIRED above). Without it the job updates nothing.
           # EDIT ME: your PAT secret name, or drop to GITHUB_TOKEN only.
           GH_TOKEN: ${{ secrets.AUTOMERGE_PAT || secrets.GITHUB_TOKEN }}
+          HAS_PAT: ${{ secrets.AUTOMERGE_PAT != '' }}
           REPO: ${{ github.repository }}
           BASE: main                          # EDIT ME: your base branch
           AGENT_PREFIXES: claude/,codex/      # EDIT ME: align with automerge.yml ELIGIBLE_PREFIXES
           LABEL: needs-conflict-resolution    # EDIT ME: your conflict flag label
+          APPROVAL_LABELS: ship-it,greenlight  # EDIT ME: align with automerge.yml APPROVAL_LABELS
+          RELABEL_AFTER_UPDATE: "true"
         run: |
           set -euo pipefail
 
@@ -133,6 +155,65 @@ jobs:
               gh api -X DELETE "repos/$REPO/issues/$n/labels/$LABEL" >/dev/null 2>&1 || true
               echo "PR #$n: cleared $LABEL"
             fi
+          }
+
+          # The gate's freshness test, run before the update: the approval label
+          # must be newer than the head's earliest pull_request run and than any
+          # force push. Server timestamps only. Any gap returns non-zero.
+          approval_fresh() {
+            local n="$1" sha="$2" lbl="$3" run_at tl lab_at force_at head_at
+            run_at=$(gh api "repos/$REPO/actions/runs?head_sha=$sha&event=pull_request&per_page=100" \
+              --jq "[.workflow_runs[] | select(.head_sha == \"$sha\") | select(any(.pull_requests[]?; .number == $n)) | .created_at] | min // empty") || return 1
+            [ -n "$run_at" ] || return 1
+            tl=$(gh api --paginate --slurp "repos/$REPO/issues/$n/timeline?per_page=100") || return 1
+            lab_at=$(jq -r --arg l "$lbl" '[.[][] | select(.event == "labeled" and .label.name == $l) | .created_at] | max // empty' <<<"$tl") || return 1
+            force_at=$(jq -r '[.[][] | select(.event == "head_ref_force_pushed") | .created_at] | max // empty' <<<"$tl") || return 1
+            [ -n "$lab_at" ] || return 1
+            head_at="$run_at"
+            if [ -n "$force_at" ] && [[ "$force_at" > "$head_at" ]]; then head_at="$force_at"; fi
+            [[ "$lab_at" > "$head_at" ]]
+          }
+
+          # After a clean update by the PAT, wait for the new head's pull_request
+          # run, then re-apply the label so its `labeled` event is newer than that
+          # run and the gate reads the new head as approved. The approval carries
+          # over only to the exact commit GitHub made for this update: a signed
+          # web-flow merge whose first parent is the head that was approved. Any
+          # other head (a push that landed during the wait) gets no relabel.
+          is_update_commit() {
+            local sha="$1" old="$2"
+            gh api "repos/$REPO/commits/$sha" --jq "
+              (.parents | length == 2)
+              and (.parents[0].sha == \"$old\")
+              and (.committer.login == \"web-flow\")
+              and (.commit.verification.verified == true)" | grep -qx true
+          }
+
+          relabel_new_head() {
+            local n="$1" lbl="$2" old="$3" sha i found
+            for i in $(seq 1 12); do
+              sha=$(gh api "repos/$REPO/pulls/$n" --jq '.head.sha') || return 1
+              if ! is_update_commit "$sha" "$old"; then
+                echo "::warning::PR #$n: head $sha is not the update commit for $old; approval not carried over"
+                return 1
+              fi
+              found=$(gh api "repos/$REPO/actions/runs?head_sha=$sha&event=pull_request&per_page=100" \
+                --jq "[.workflow_runs[] | select(.head_sha == \"$sha\")] | length") || return 1
+              [ "${found:-0}" -gt 0 ] && break
+              sleep 10
+            done
+            if [ "${found:-0}" -eq 0 ]; then
+              echo "::warning::PR #$n: no pull_request run for the updated head after 2 minutes; approval not refreshed"
+              return 1
+            fi
+            gh api -X DELETE "repos/$REPO/issues/$n/labels/$lbl" >/dev/null 2>&1 || true
+            gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=$lbl" >/dev/null
+            if [ "$(gh api "repos/$REPO/pulls/$n" --jq '.head.sha')" != "$sha" ]; then
+              gh api -X DELETE "repos/$REPO/issues/$n/labels/$lbl" >/dev/null 2>&1 || true
+              echo "::warning::PR #$n: head moved while relabeling; approval removed"
+              return 1
+            fi
+            echo "PR #$n: re-applied $lbl on the updated head"
           }
 
           # --- Enumerate open agent PRs into the base (same-repo heads)
@@ -180,21 +261,51 @@ jobs:
               continue
             fi
 
-            # Behind and not known-dirty (clean/blocked/unstable/unknown):
-            # attempt the server-side update; let the API adjudicate.
+            # Behind and not known-dirty. Only an approved PR is updated (see
+            # APPROVED PRs ONLY), and only under a PAT (see A PAT IS REQUIRED).
+            approved_label=""
+            IFS=, read -ra approvals <<<"$APPROVAL_LABELS"
+            for a in "${approvals[@]}"; do
+              if [ "$(jq -r --arg a "$a" '[.labels[].name] | index($a) != null | tostring' <<<"$pr")" = "true" ]; then
+                approved_label="$a"; break
+              fi
+            done
+            if [ -z "$approved_label" ]; then
+              echo "PR #$n ($head_ref): $behind behind, no approval label; not updated"
+              continue
+            fi
+            if [ "$HAS_PAT" != "true" ]; then
+              echo "::warning::PR #$n ($head_ref): $behind behind and approved, but AUTOMERGE_PAT is not set; updating without it would leave the new head with no pull_request run and strand the PR"
+              continue
+            fi
+            head_sha=$(jq -r '.head.sha' <<<"$pr")
+            was_fresh=false
+            if [ "$RELABEL_AFTER_UPDATE" = "true" ] && approval_fresh "$n" "$head_sha" "$approved_label"; then
+              was_fresh=true
+            fi
+
+            # expected_head_sha rejects the update if the head moved since the read.
             err_file=$(mktemp)
-            if gh api -X PUT "repos/$REPO/pulls/$n/update-branch" >/dev/null 2>"$err_file"; then
+            if gh api -X PUT "repos/$REPO/pulls/$n/update-branch" -f "expected_head_sha=$head_sha" >/dev/null 2>"$err_file"; then
               echo "PR #$n ($head_ref): updated (was $behind behind)"
               clear_label "$n" "$has_label"
+              if [ "$was_fresh" = "true" ]; then
+                relabel_new_head "$n" "$approved_label" "$head_sha" || true
+              else
+                echo "PR #$n: approval was not fresh on the old head (or relabel is off); the operator re-approves the new head"
+              fi
             else
               # 422 "merge conflict between base and head"  -> conflict
               # 422 "There are no new commits on the base..." -> race, fine
+              # 422 "expected head sha didn't match"          -> head moved, the new event owns it
               if grep -qi "no new commits" "$err_file"; then
                 echo "PR #$n ($head_ref): raced to up-to-date, skipping"
+              elif grep -qi "expected head sha" "$err_file"; then
+                echo "PR #$n ($head_ref): head moved during the update; skipped"
               elif grep -qi "merge conflict" "$err_file"; then
                 flag_conflict "$n" "$has_label"
               else
-                echo "PR #$n ($head_ref): update-branch failed:"
+                echo "::warning::PR #$n ($head_ref): update-branch failed:"
                 cat "$err_file"
               fi
             fi

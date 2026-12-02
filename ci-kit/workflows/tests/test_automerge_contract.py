@@ -187,6 +187,11 @@ async function reconciliation() {
   expectFail('409 closed unmerged', await outcome(409, 'conflict', [closed]), 409, 0);
   expectFail('closed unmerged mid-poll', await outcome(405, IN_PROGRESS, [OPEN, closed]), 405, 1);
   expectFail('different head mid-poll', await outcome(405, IN_PROGRESS, [OPEN, prState('sha-other')]), 405, 1);
+  // A merge conflict on the unchanged head is a waiting state: one warning, no polling, no retry.
+  expectOk('405 merge conflicts same head', await outcome(405, 'Pull Request has merge conflicts', [OPEN]), 0, 1);
+  // The same text on a head that moved, or after a different-head merge, is still never success.
+  expectFail('405 merge conflicts different head', await outcome(405, 'Pull Request has merge conflicts', [prState('sha-other')]), 405, 0);
+  expectFail('405 merge conflicts closed unmerged', await outcome(405, 'Pull Request has merge conflicts', [closed]), 405, 0);
   // 405 with a different message while open stays a failure and is not polled.
   expectFail('unrelated 405 open', await outcome(405, 'Pull Request is not mergeable', [OPEN]), 405, 0);
   expectFail('405 changed head', await outcome(405, IN_PROGRESS, [prState('sha-other')]), 405, 0);

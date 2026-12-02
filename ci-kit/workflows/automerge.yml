@@ -230,6 +230,14 @@ jobs:
                 core.warning(`PR #${pr.number} head changed after checks; retry on the new head.`);
                 return;
               }
+              // A content conflict is a waiting state, not a gate failure: the PR
+              // needs a resolving push, and that push re-runs the gate. The head is
+              // still the checked one here, so nothing moved under this run.
+              if (error.status === 405 &&
+                  /has merge conflicts/i.test(String(error.message || ""))) {
+                core.warning(`PR #${pr.number} has merge conflicts with its base; waiting for a resolving push.`);
+                return;
+              }
               const inProgress = error.status === 405 &&
                 /merge already in progress/i.test(String(error.message || ""));
               if (!inProgress) throw error;
