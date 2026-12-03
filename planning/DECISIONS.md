@@ -811,3 +811,8 @@ Source: Maintainer decision-card answer of 2026-12-01.
 Ruling: The pre-push review gate accepts a receipt recorded by an agent that did not write the diff, with no human step. That reviewer records under its own name (`--reviewer`, `--kind agent`, and a required `--session` run id). The author never records its own review: `record` refuses a reviewer that matches a commit author, a `Co-Authored-By` name or the `Agent:` trailer, and vague names. Every `record` call, including refused and `findings` ones, is appended to a local log with the reviewer's identity. The rules block `ci-kit/prepush/review-rules-block.md` carries this into each repo's rules file.
 Why: Agents were refused when recording a receipt, so the owner had to type the command each time. Whether the work was independently reviewed is the question; who types the command is not.
 Source: Maintainer decision-card answer of 2026-12-02 (item 7).
+
+## D-91 · 2026-12-03 · The public term is "collaborative intelligence"
+Ruling: Public text uses "collaborative intelligence", not "cooperative intelligence". The two essays, the evaluation template, the papers page, the synthesis page and the pages that index them change title and wording. File paths keep the old spelling (`docs/cooperative-intelligence.md`, `docs/cooperative-intelligence-evaluation.md`, `templates/COOPERATIVE_INTELLIGENCE_EVALUATION_TEMPLATE.md`) because the825.co links to them by path. Older ledger entries (D-30, D-31, D-83) and the quoted wording of the research archive keep their original spelling on purpose.
+Why: The maintainer, StaleToast and the825.co already say "collaborative", so two of the three published papers used a different name for the same idea.
+Source: Maintainer direction of 2026-12-03.
