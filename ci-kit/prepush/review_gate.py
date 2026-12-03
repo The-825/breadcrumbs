@@ -11,6 +11,11 @@ Does not ship: the reviewer. Who reviews is the repo's call (see README).
 
 A receipt is an honor-system record, not proof. It stops the common failure (pushing
 without any second look) and leaves a name to ask when the look was skipped.
+
+A fresh reviewer agent that did not write the diff runs `record` itself, under its own
+identity, with no human in the loop. The author never records its own review: `record`
+refuses a reviewer that matches an author of the changes. Every attempt, including the
+refused and the "findings" ones, is appended to a log with the reviewer's identity.
 """
 import argparse
 import fnmatch
@@ -24,7 +29,11 @@ import time
 AGENT_BRANCHES = ("claude/*", "codex/*", "gemini/*")
 SMALL_DIFF_LINES = 10
 RECEIPT_DIR = "prepush-review"
+LOG_NAME = "log.jsonl"
 FETCH_TIMEOUT = 60
+KINDS = ("agent", "human")
+# Names that say "me" rather than who: a reviewer must be identifiable in the log.
+SELF_NAMES = {"self", "author", "me", "myself", "same"}
 
 
 def _git(repo, *args, timeout=60):
@@ -40,6 +49,38 @@ def receipt_path(repo, key):
     common = _git(repo, "rev-parse", "--git-common-dir").stdout.strip()
     common = common if os.path.isabs(common) else os.path.join(repo, common)
     return os.path.join(common, RECEIPT_DIR, key + ".json")
+
+
+def log_path(repo):
+    return os.path.join(os.path.dirname(receipt_path(repo, "x")), LOG_NAME)
+
+
+def _log(repo, entry):
+    """Append-only, one JSON object per line. The receipt says who passed a diff; the log
+    also keeps who was refused and who found problems."""
+    path = log_path(repo)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    entry = dict(entry, at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+    with open(path, "a") as f:
+        f.write(json.dumps(entry, sort_keys=True) + "\n")
+
+
+def authors(repo, sha, base):
+    """Every identity that wrote or co-wrote the branch's own commits: author name and
+    email, Co-Authored-By names and emails, and the Agent trailer. Casefolded."""
+    out = _git(repo, "log", "--format=%an%n%ae%n%(trailers:key=Agent,valueonly,separator=%x0a)"
+               "%n%(trailers:key=Co-Authored-By,valueonly,separator=%x0a)", "origin/%s..%s" % (base, sha)).stdout
+    found = set()
+    for line in out.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if "<" in line and line.endswith(">"):
+            name, _, mail = line.partition("<")
+            found.update(x.strip().casefold() for x in (name, mail[:-1]) if x.strip())
+        else:
+            found.add(line.casefold())
+    return found
 
 
 def _diff_key(raw):
@@ -113,30 +154,61 @@ def check(repo, sha, branches, base):
         try:
             rec = json.load(open(path))
             if rec.get("verdict") == "clean" and rec.get("key") == key:
-                return True, "reviewed by %s" % rec.get("reviewer", "?")
+                return True, "reviewed by %s (%s)" % (rec.get("reviewer", "?"), rec.get("kind", "unknown"))
         except ValueError:
             pass
     return False, (
         "no independent review of these changes (%d lines, id %s).\n"
         "  1. Have someone other than the author review the diff against origin/%s\n"
         "     (a fresh reviewer agent, Codex, or a peer thread). Fix every P1 and P2 finding.\n"
-        "  2. Record the clean result:\n"
-        "       python3 %s record --reviewer <name> --verdict clean --sha %s --base %s\n"
+        "  2. The reviewer records its own clean result under its own name. The author does not:\n"
+        "       python3 %s record --reviewer <reviewer-name> --verdict clean --sha %s --base %s\n"
         "  3. Push again. Changing the code after the review needs a new review; a rebase does not.\n"
         "  Bypass once and loudly: PREPUSH_REVIEW_SKIP=1 git push" % (lines, key[:10], base, script, sha, base))
 
 
-def record(repo, sha, base, reviewer, verdict, note):
+def record(repo, sha, base, reviewer, verdict, note, kind="agent", session=""):
     lines, key = measure(repo, sha, base)
     if lines is None:
         raise SystemExit("review_gate: %s" % key)
+    who = reviewer.strip()
+    entry = {"reviewer": who, "kind": kind, "session": session, "verdict": verdict,
+             "head": sha, "key": key, "base": base, "lines": lines, "note": note}
+    wrote = authors(repo, sha, base)
+    if not who or who.casefold() in SELF_NAMES or who.casefold() in wrote:
+        _log(repo, dict(entry, event="refused"))
+        raise SystemExit("review_gate: reviewer %r cannot record this review: it names no one or "
+                         "matches an author of these changes. A reviewer that did not write the diff "
+                         "records under its own name." % who)
+    if verdict != "clean":
+        _log(repo, dict(entry, event="findings"))
+        return None
     path = receipt_path(repo, key)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    rec = {"key": key, "head": sha, "reviewer": reviewer, "verdict": verdict, "note": note,
+    rec = {"key": key, "head": sha, "reviewer": who, "kind": kind, "session": session,
+           "verdict": verdict, "note": note, "authors": sorted(wrote),
            "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     with open(path, "w") as f:
         json.dump(rec, f)
+    _log(repo, dict(entry, event="recorded"))
     return path
+
+
+def show_log(repo, count):
+    try:
+        with open(log_path(repo)) as f:
+            rows = f.read().splitlines()[-count:]
+    except OSError:
+        rows = []
+    for row in rows:
+        try:
+            e = json.loads(row)
+        except ValueError:
+            continue
+        print("%s %-8s %s (%s) head %s lines %s %s" % (e.get("at", "?"), e.get("event", "?"),
+              e.get("reviewer", "?"), e.get("kind", "?"), str(e.get("head", ""))[:10],
+              e.get("lines", "?"), e.get("session", "")))
+    return 0
 
 
 def main(argv=None):
@@ -146,20 +218,27 @@ def main(argv=None):
     r.add_argument("--reviewer", required=True)
     r.add_argument("--verdict", choices=("clean", "findings"), required=True)
     r.add_argument("--note", default="")
+    r.add_argument("--kind", choices=KINDS, default="agent", help="what the reviewer is")
+    r.add_argument("--session", default="", help="the reviewer's session or run id, for the log")
     r.add_argument("--sha", default="HEAD")
     r.add_argument("--base", default="main")
+    g = sub.add_parser("log", help="show the latest review log entries")
+    g.add_argument("-n", type=int, default=20)
     c = sub.add_parser("check", help="exit 0 when HEAD (or --sha) may be pushed")
     c.add_argument("--sha", default="HEAD")
     c.add_argument("--branch", default="")
     c.add_argument("--base", default="main")
     a = ap.parse_args(argv)
     repo = _git(".", "rev-parse", "--show-toplevel").stdout.strip()
+    if a.cmd == "log":
+        return show_log(repo, a.n)
     sha = _git(repo, "rev-parse", a.sha).stdout.strip()
     if a.cmd == "record":
-        if a.verdict != "clean":
-            print("review_gate: verdict 'findings' is not recorded. Fix the findings, review again, record clean.")
+        path = record(repo, sha, a.base, a.reviewer, a.verdict, a.note, a.kind, a.session)
+        if path is None:
+            print("review_gate: verdict 'findings' logged, no receipt. Fix the findings, review again, record clean.")
             return 1
-        print("review_gate: receipt written to %s" % record(repo, sha, a.base, a.reviewer, a.verdict, a.note))
+        print("review_gate: receipt written to %s (reviewer %s, %s)" % (path, a.reviewer, a.kind))
         return 0
     branch = a.branch or _git(repo, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
     ok, msg = check(repo, sha, branch, a.base)

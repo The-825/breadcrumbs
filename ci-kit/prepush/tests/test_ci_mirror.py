@@ -447,6 +447,59 @@ class HookEndToEnd(unittest.TestCase):
         self.assertNotEqual(0, r.returncode)
         self.assertIn("no independent review", r.stdout + r.stderr)
 
+    def commit_big_as(self, name="t", trailer=""):
+        (self.repo / "feature.txt").write_text("line\n" * 40)
+        sh(self.repo, "git", "add", "-A")
+        msg = "feature\n\n" + trailer if trailer else "feature"
+        sh(self.repo, "git", "-c", "user.name=" + name, "-c", "user.email=" + name + "@x", "commit", "-q",
+           "--author", "%s <%s@x>" % (name, name), "-m", msg)
+
+    def read_log(self):
+        out = sh(self.repo, sys.executable, str(PREPUSH / "review_gate.py"), "log", "-n", "50", check=False)
+        return out.stdout
+
+    def test_a_fresh_reviewer_agent_records_without_a_human_and_is_logged(self):
+        self.commit_big_as("t")
+        r = sh(self.repo, sys.executable, str(PREPUSH / "review_gate.py"), "record", "--reviewer",
+               "reviewer-agent", "--kind", "agent", "--session", "run-42", "--verdict", "clean", check=False)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        p = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertEqual(0, p.returncode, p.stdout + p.stderr)
+        self.assertIn("reviewed by reviewer-agent (agent)", p.stdout + p.stderr)
+        log = self.read_log()
+        self.assertIn("recorded", log)
+        self.assertIn("reviewer-agent (agent)", log)
+        self.assertIn("run-42", log)
+
+    def test_the_author_cannot_record_its_own_review(self):
+        self.commit_big_as("t")
+        r = self.record_review(reviewer="T")
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("cannot record this review", r.stdout + r.stderr)
+        p = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertNotEqual(0, p.returncode)
+        self.assertIn("refused", self.read_log())
+
+    def test_the_agent_trailer_name_cannot_review_its_own_commit(self):
+        self.commit_big_as("t", trailer="Agent: claude")
+        r = self.record_review(reviewer="Claude")
+        self.assertNotEqual(0, r.returncode)
+        self.assertEqual(0, self.record_review(reviewer="claude-reviewer").returncode)
+
+    def test_a_vague_reviewer_name_is_refused(self):
+        self.commit_big_as("t")
+        for name in ("self", "me", " "):
+            self.assertNotEqual(0, self.record_review(reviewer=name).returncode, name)
+
+    def test_findings_are_logged_with_the_reviewer_and_make_no_receipt(self):
+        self.commit_big_as("t")
+        r = sh(self.repo, sys.executable, str(PREPUSH / "review_gate.py"), "record", "--reviewer",
+               "reviewer-agent", "--verdict", "findings", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("findings", self.read_log())
+        p = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)
+        self.assertNotEqual(0, p.returncode)
+
     def test_a_pure_rename_is_counted_as_small(self):
         sh(self.repo, "git", "checkout", "-q", "main")
         (self.repo / "old.txt").write_text("line\n" * 40)
