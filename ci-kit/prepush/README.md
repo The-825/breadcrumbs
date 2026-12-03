@@ -98,15 +98,18 @@ the push is blocked until a receipt exists for those exact changes:
    asks again.
 2. The reviewer records its own verdict, with no human step, under its own name:
    `python3 ~/.local/share/prepush-ci/review_gate.py record --reviewer <reviewer-name> --kind agent --session <run id> --verdict clean --sha <sha> --base main`.
+   An agent reviewer must pass its `--session` run id.
    The author never records its own review. `record` refuses a reviewer that matches an author
    of the branch's commits (author name or email, a `Co-Authored-By` name, or the `Agent:` trailer)
-   and refuses vague names like `self` or `me`. A `--verdict findings` call is logged and writes no receipt.
+   and refuses vague names like `self` or `reviewer`. Matching is exact, not fuzzy. The same refusal covers a human owner whose git identity wrote the agent commits; for that case use `PREPUSH_REVIEW_SKIP=1`. A `--verdict findings` call is logged and writes no receipt.
 3. Push. The receipt is keyed to a hash of the branch's own diff (whitespace included), so a rebase or a merge
    of the base does not void it, and any change to the code after the review does.
 
-Every `record` call lands in an append-only log (`prepush-review/log.jsonl` in the repo's git directory):
+Every `record` call that can measure the diff lands in an append-only log (`prepush-review/log.jsonl` in the repo's git directory):
 reviewer, kind, session, head, diff id, size and the outcome (`recorded`, `findings` or `refused`). Read it with
 `review_gate.py log -n 20`. The push output names the reviewer that passed the diff.
+
+The matching rules for your repo's rules file are in [review-rules-block.md](review-rules-block.md). Needs git 2.24 or newer.
 
 Prompt for the reviewer agent (paste into the subagent or fresh session; fill in the sha):
 
