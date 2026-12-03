@@ -22,7 +22,8 @@ What it does, in order:
 A step it cannot faithfully run is SKIPPED with the reason, never counted as passed:
 unevaluable `if:` conditions and `${{ }}` expressions, steps that talk to GitHub or need
 secrets, jobs that need services or containers, browser end-to-end runs, a command that is
-not installed, and anything over the step timeout.
+not installed, a tool that refuses to run as root when the hook is root, and anything over
+the step timeout.
 
 Assumes: Python 3.9+ stdlib only (PyYAML is used when importable, with a small built-in
 parser as the fallback), git, bash, and GitHub Actions workflow files. Ships as a hook
@@ -66,6 +67,10 @@ NEEDS_BROWSER = re.compile(r"\bplaywright\s+test\b|\bcypress\s+run\b")
 LIVE_ADVISORY = re.compile(r"\b(npm|pnpm|yarn)\s+audit\b|\bpip-audit\b")
 # A failure caused only by a package this machine lacks says nothing about the diff.
 MISSING_PACKAGE = re.compile(r"ModuleNotFoundError|No module named|ERR_MODULE_NOT_FOUND|Cannot find (package|module) ['\"@\w]")
+# Tools that refuse to start as root (initdb, pg_ctl, the postgres server, Chromium). GitHub-hosted
+# runners are not root, so under a root shell (many cloud containers) the refusal is an environment gap.
+REFUSES_ROOT = re.compile(r"cannot be run as root|(must|should) not be run as root|\"root\" execution of"
+                          r"|Running as root without --no-sandbox", re.I)
 # Only these host variables reach a step. A pushed branch can carry workflow
 # code its pusher did not write, so tokens and keys stay out unless named in
 # PREPUSH_CI_PASS_ENV. Proxy and CA vars stay because steps may need the network.
@@ -603,6 +608,10 @@ def scrubbed_env(root, extra=None):
     return keep
 
 
+def _is_root():
+    return hasattr(os, "geteuid") and os.geteuid() == 0
+
+
 def run_step(step, snap, env_base):
     cwd = os.path.join(snap, step.workdir) if step.workdir else snap
     sink = os.path.join(os.path.dirname(snap), "ci_sink")
@@ -624,6 +633,10 @@ def run_step(step, snap, env_base):
         return "SKIPPED", "command not installed here, not verified", out, time.time() - start
     if MISSING_PACKAGE.search(out):
         return "SKIPPED", "a dependency is not installed here, not verified", out, time.time() - start
+    if _is_root() and REFUSES_ROOT.search(out):
+        # Not retried as another user: that run would see a different checkout owner, git and PATH
+        # than CI does, and a pass from it could not be trusted.
+        return "SKIPPED", "a tool refuses to run as root and this shell is root; not verified, CI covers it", out, time.time() - start
     return "FAILED", "exit %d" % r.returncode, out, time.time() - start
 
 
