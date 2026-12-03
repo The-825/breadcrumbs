@@ -1,10 +1,10 @@
-# Evaluate cooperative intelligence without inventing a score
+# Evaluate collaborative intelligence without inventing a score
 
 **Status:** public, pattern-only evaluation method. No evaluator or runtime capability
 ships in this document.
 
 The failure this method prevents is calling a system "collaborative" because one person
-worked faster with a model. That measures individual assistance, not cooperation.
+worked faster with a model. That measures individual assistance, not collaboration.
 
 Use this method when people, AI systems, and durable artifacts share a bounded work
 item. It keeps individual throughput, coordination, and recovery separate, so a gain in
@@ -34,11 +34,11 @@ Compare only conditions that answer the same task question. When feasible, recor
 
 1. human-only work;
 2. AI-only work, when a safe and authorized version exists;
-3. cooperative work, with the stated human and AI roles; and
+3. collaborative work, with the stated human and AI roles; and
 4. the previous established workflow, if it differs from human-only work.
 
 No fixed sample count makes a result reliable. State what was compared, what could not
-be compared, and why. A cooperative result does not count as a gain merely because it
+be compared, and why. A collaborative result does not count as a gain merely because it
 beats the weakest baseline. Report whether it beats the best available baseline or
 remains unknown.
 
@@ -125,7 +125,7 @@ owning system's governance, or justify moving source records into Breadcrumbs.
 
 Before generalizing a result, obtain independent support, name the null case, and rerun
 the protocol in a different relevant condition. The promotion rule remains in
-[cooperative intelligence](cooperative-intelligence.md), and evidence strength
+[collaborative intelligence](cooperative-intelligence.md), and evidence strength
 is recorded through [research method v2.0](collaborative-intelligence-method-v2.md).
 
 ## Copyable record

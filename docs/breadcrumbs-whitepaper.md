@@ -388,7 +388,7 @@ The same protocol may transfer to other vendors, and my current workflow now inc
 them, but that is not the evidence base for this paper. The claim here remains bounded
 to the session-continuity problem that produced the system. Cross-vendor orchestration
 and deciding when one or several agents should work belong to the broader
-cooperative-intelligence evaluation, not to this memory result.
+collaborative-intelligence evaluation, not to this memory result.
 
 ## 6. Related work, briefly and honestly
 

@@ -1,4 +1,4 @@
-# Cooperative intelligence evaluation record
+# Collaborative intelligence evaluation record
 
 > Use this template in the repository or system that owns the work. It prevents a
 > throughput claim from being mistaken for a collaboration claim. Do not copy private
@@ -36,7 +36,7 @@ replace the owning system's approval policy.
 |---|---|---|---|---|
 | Human-only | | | | |
 | AI-only, if safe and authorized | | | | |
-| Cooperative | | | | |
+| Collaborative | | | | |
 | Previous workflow, if different | | | | |
 
 State the best available baseline and why. If a condition was not safe, authorized, or
@@ -75,7 +75,7 @@ as the core concerns. Delete unused example rows or mark them `not evaluated`.
 
 ## 5. Stage outcomes
 
-| Stage | Owner | Outcome measure | Cooperative result | Best-baseline comparison | Limitation |
+| Stage | Owner | Outcome measure | Collaborative result | Best-baseline comparison | Limitation |
 |---|---|---|---|---|---|
 | Orientation | | | | | |
 | Generation | | | | | |

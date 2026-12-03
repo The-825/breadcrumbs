@@ -38,4 +38,4 @@ These draft guides add copyable prompts, worksheets, fictional examples and comp
 | [Review a change before release](05-review-a-change-before-release.md) | Contract-change receipt | Check consumers and behavior |
 | [Hand it to another person](06-hand-it-to-another-person.md) | One-page handoff | Have someone complete a safe first task |
 
-The kit's [memory desk](../memory-desk.md), [workflow worksheets](../../templates/workflow-worksheets/README.md), [cooperative evaluation method](../cooperative-intelligence-evaluation.md), and [continuity sweep](../../checklists/continuity-sweep.md) go deeper. These practices teach a small sequence rather than replace those artifacts.
+The kit's [memory desk](../memory-desk.md), [workflow worksheets](../../templates/workflow-worksheets/README.md), [collaborative evaluation method](../cooperative-intelligence-evaluation.md), and [continuity sweep](../../checklists/continuity-sweep.md) go deeper. These practices teach a small sequence rather than replace those artifacts.
