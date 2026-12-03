@@ -816,3 +816,8 @@ Source: Maintainer decision-card answer of 2026-12-02 (item 7).
 Ruling: Public text uses "collaborative intelligence", not "cooperative intelligence". The two essays, the evaluation template, the papers page, the synthesis page and the pages that index them change title and wording. File paths keep the old spelling (`docs/cooperative-intelligence.md`, `docs/cooperative-intelligence-evaluation.md`, `templates/COOPERATIVE_INTELLIGENCE_EVALUATION_TEMPLATE.md`) because the825.co links to them by path. Older ledger entries (D-30, D-31, D-83) and the quoted wording of the research archive keep their original spelling on purpose.
 Why: The maintainer, StaleToast and the825.co already say "collaborative", so two of the three published papers used a different name for the same idea.
 Source: Maintainer direction of 2026-12-03.
+
+## D-92 · 2026-12-03 · The README links the free scan and says where it came from before launch
+Ruling: The README gets one origin sentence (built by studying top-ranked repos and research, run against a production system at UCR, credited per D-86 with no data or specifics) and one plain line to the free Trust Plane repo scan at `trust.the825.co/scan`. This moves the earlier, unrecorded call (2026-11-28) to hold any Trust Plane line until after launch up to before the 2026-12-08 launch. The full "Also from The 825" block still waits for 2026-12-09.
+Why: The scan is free and needs no sign-in, so a single line gives launch-day visitors a next step without leading with the paid plan.
+Source: Maintainer decision-card answer of 2026-12-03.

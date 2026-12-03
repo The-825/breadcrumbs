@@ -14,11 +14,18 @@
 appraisal and Hot100 charts. [Migration and ownership](docs/staletoast-separation.md)
 explain the pinned export and compatibility routes.
 
+**Check your own repo:** [scan a public GitHub repo for free](https://trust.the825.co/scan), with no
+sign-in, to see which protections it is missing.
+
 *One person's working answer to a specific problem: how do I get the most out of AI
 coding models without re-explaining everything at the start of every session? Not a
 product, not a framework launch. A pattern I built for my own work that I think you can
 steal in an afternoon. I'm sharing it because the parts that worked surprised me and
 the part that failed surprised me more.*
+
+I built it by studying the top-ranked repos and research and keeping what held up, while
+running agent sessions against a production system at UCR, where I develop and run data
+systems for the University Honors Program.
 
 ## Why a bigger memory is not the fix
 
