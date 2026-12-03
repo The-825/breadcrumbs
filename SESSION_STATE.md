@@ -30,7 +30,7 @@ Source revisions: `origin/main` `26cfa69` (PR #214)
   use `docs/pointers-and-trails.md`.
 - Research and repository catalog ownership moved to `The-825/staletoast` (D-67).
   The research files under `docs/` are a read-only archive.
-- Other sites link into this repo by file path (the practice exercises, the cooperative
+- Other sites link into this repo by file path (the practice exercises, the collaborative
   intelligence essay, the templates folder). Treat paths under `docs/practice/` and
   `templates/` as stable, and check inbound links before moving or renaming any of them.
 

@@ -1,10 +1,10 @@
-# Cooperative intelligence is the larger Breadcrumbs problem
+# Collaborative intelligence is the larger Breadcrumbs problem
 
 **Status:** pattern essay and research agenda. No new runtime ships in this file.
 
 Breadcrumbs began with a practical question: how can an agent session enter a repository
 without rediscovering its rules, current work, and prior corrections? The larger question
-is how people, AI systems, and the artifacts between them can cooperate well over time.
+is how people, AI systems, and the artifacts between them can collaborate well over time.
 
 That is the direction of Breadcrumbs. It is not a centralized memory product, a claim to
 replace human judgment, or a declaration that one architecture solves collaboration. It
@@ -24,7 +24,7 @@ of whether the mechanism actually ships in this kit.
 
 ## The working model
 
-Cooperative intelligence is the quality of the relationship among people, AI systems,
+Collaborative intelligence is the quality of the relationship among people, AI systems,
 and the tools and records they use together. Breadcrumbs treats it as six connected
 concerns:
 
@@ -106,6 +106,6 @@ That keeps Breadcrumbs cumulative without turning it into a private archive or a
 of claims that no one can test.
 
 For a bounded, pattern-only way to test the work itself, use
-[cooperative intelligence evaluation](cooperative-intelligence-evaluation.md). It keeps
+[collaborative intelligence evaluation](cooperative-intelligence-evaluation.md). It keeps
 orientation, handoff, correction, ownership, and recovery distinct from throughput or
 output quality.
