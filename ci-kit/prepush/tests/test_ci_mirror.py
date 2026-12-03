@@ -303,7 +303,7 @@ class HookEndToEnd(unittest.TestCase):
 
     def record_review(self, reviewer="peer"):
         return sh(self.repo, sys.executable, str(PREPUSH / "review_gate.py"), "record",
-                  "--reviewer", reviewer, "--verdict", "clean", check=False)
+                  "--reviewer", reviewer, "--session", "test-run", "--verdict", "clean", check=False)
 
     def test_large_agent_branch_push_needs_an_independent_review(self):
         r = self.big_change()
@@ -486,15 +486,23 @@ class HookEndToEnd(unittest.TestCase):
         self.assertNotEqual(0, r.returncode)
         self.assertEqual(0, self.record_review(reviewer="claude-reviewer").returncode)
 
+    def test_an_agent_reviewer_without_a_session_id_is_refused(self):
+        self.commit_big_as("t")
+        r = sh(self.repo, sys.executable, str(PREPUSH / "review_gate.py"), "record", "--reviewer",
+               "reviewer-agent", "--verdict", "clean", check=False)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn("--session", r.stdout + r.stderr)
+        self.assertIn("refused", self.read_log())
+
     def test_a_vague_reviewer_name_is_refused(self):
         self.commit_big_as("t")
-        for name in ("self", "me", " "):
+        for name in ("self", "me", "Reviewer", " "):
             self.assertNotEqual(0, self.record_review(reviewer=name).returncode, name)
 
     def test_findings_are_logged_with_the_reviewer_and_make_no_receipt(self):
         self.commit_big_as("t")
         r = sh(self.repo, sys.executable, str(PREPUSH / "review_gate.py"), "record", "--reviewer",
-               "reviewer-agent", "--verdict", "findings", check=False)
+               "reviewer-agent", "--session", "r-1", "--verdict", "findings", check=False)
         self.assertNotEqual(0, r.returncode)
         self.assertIn("findings", self.read_log())
         p = sh(self.repo, "git", "push", "origin", "claude/feature", check=False)

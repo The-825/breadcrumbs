@@ -33,7 +33,7 @@ LOG_NAME = "log.jsonl"
 FETCH_TIMEOUT = 60
 KINDS = ("agent", "human")
 # Names that say "me" rather than who: a reviewer must be identifiable in the log.
-SELF_NAMES = {"self", "author", "me", "myself", "same"}
+SELF_NAMES = {"self", "author", "me", "myself", "same", "reviewer", "none", "n/a", "unknown", "anonymous"}
 
 
 def _git(repo, *args, timeout=60):
@@ -59,19 +59,26 @@ def _log(repo, entry):
     """Append-only, one JSON object per line. The receipt says who passed a diff; the log
     also keeps who was refused and who found problems."""
     path = log_path(repo)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
     entry = dict(entry, at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
-    with open(path, "a") as f:
-        f.write(json.dumps(entry, sort_keys=True) + "\n")
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a") as f:
+            f.write(json.dumps(entry, sort_keys=True) + "\n")
+    except OSError as e:
+        raise SystemExit("review_gate: could not write the review log %s (%s). Nothing was recorded." % (path, e))
 
 
 def authors(repo, sha, base):
     """Every identity that wrote or co-wrote the branch's own commits: author name and
     email, Co-Authored-By names and emails, and the Agent trailer. Casefolded."""
-    out = _git(repo, "log", "--format=%an%n%ae%n%(trailers:key=Agent,valueonly,separator=%x0a)"
-               "%n%(trailers:key=Co-Authored-By,valueonly,separator=%x0a)", "origin/%s..%s" % (base, sha)).stdout
+    res = _git(repo, "log", "--format=%an%n%ae%n%(trailers:key=Agent,valueonly,separator=%x0a)"
+               "%n%(trailers:key=Co-Authored-By,valueonly,separator=%x0a)", "origin/%s..%s" % (base, sha))
+    if res.returncode != 0:
+        # Needs git 2.24+ for the trailers placeholder; never skip the author check silently.
+        raise SystemExit("review_gate: could not read the commit authors (%s). Needs git 2.24 or newer."
+                         % ((res.stderr.strip().splitlines() or ["git log failed"])[-1]))
     found = set()
-    for line in out.splitlines():
+    for line in res.stdout.splitlines():
         line = line.strip()
         if not line:
             continue
@@ -162,7 +169,7 @@ def check(repo, sha, branches, base):
         "  1. Have someone other than the author review the diff against origin/%s\n"
         "     (a fresh reviewer agent, Codex, or a peer thread). Fix every P1 and P2 finding.\n"
         "  2. The reviewer records its own clean result under its own name. The author does not:\n"
-        "       python3 %s record --reviewer <reviewer-name> --verdict clean --sha %s --base %s\n"
+        "       python3 %s record --reviewer <reviewer-name> --kind agent --session <run id> --verdict clean --sha %s --base %s\n"
         "  3. Push again. Changing the code after the review needs a new review; a rebase does not.\n"
         "  Bypass once and loudly: PREPUSH_REVIEW_SKIP=1 git push" % (lines, key[:10], base, script, sha, base))
 
@@ -180,6 +187,10 @@ def record(repo, sha, base, reviewer, verdict, note, kind="agent", session=""):
         raise SystemExit("review_gate: reviewer %r cannot record this review: it names no one or "
                          "matches an author of these changes. A reviewer that did not write the diff "
                          "records under its own name." % who)
+    if kind == "agent" and not session.strip():
+        _log(repo, dict(entry, event="refused"))
+        raise SystemExit("review_gate: an agent reviewer must pass --session <its run id> so the log "
+                         "can tell it from the author.")
     if verdict != "clean":
         _log(repo, dict(entry, event="findings"))
         return None
@@ -197,7 +208,7 @@ def record(repo, sha, base, reviewer, verdict, note, kind="agent", session=""):
 def show_log(repo, count):
     try:
         with open(log_path(repo)) as f:
-            rows = f.read().splitlines()[-count:]
+            rows = f.read().splitlines()[-max(count, 1):]
     except OSError:
         rows = []
     for row in rows:
