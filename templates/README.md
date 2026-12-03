@@ -26,6 +26,7 @@ Copy-paste starting points for the working files an agent-assisted repo needs. T
 | [ledger-tools/](ledger-tools/README.md) | Tools that keep a long-lived conclusions ledger trustworthy: provenance tiers, a staleness auditor, the capture nudge, union-merge hygiene |
 | [standing-agents/](standing-agents/README.md) | The fleet-of-one kit: specialist registry, boot packs, summon protocol, desk lifecycle, task bus, wake routing, skills registry |
 | [hooks/](hooks/README.md) | Harness-side hooks: the window-aware batch-cadence stop hook plus the pre/post-compaction pair |
+| [output-styles/](output-styles/README.md) | Installable Claude Code output styles. First one: K.I.S.S., plain-language replies for readers who do not write code, with the next step up top. |
 | [memory-desk/](memory-desk/README.md) | The one-door memory kit: a flat fact index queried by a tiny CLI (exact match first, misses print the next command), a raw-capture journal, a weekly gardener contract, and hooks that push rows at session start, prompt time, and first edit |
 | [concept-lineage/](concept-lineage/README.md) | Read-only concept lineage validator and renderer: where an idea came from, which consumers decided what, and the receipts behind each decision. Labels describe supplied evidence and grant no authority. |
 | [intake-follow-up/](intake-follow-up/README.md) | Local synthetic browser prototype of an intake and follow-up workflow, with Node checks. Invented records only; nothing is connected, sent, or persisted. |

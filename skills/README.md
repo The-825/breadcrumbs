@@ -14,6 +14,7 @@ Reusable rule sets for agent-assisted repos. A skill here is a paste-able rule s
 | [adoption-verifier.md](adoption-verifier.md) | The periodic check that a rules file's claims about its own repo still match reality, run first the moment you copy a kit in. |
 | [delivery-protocol.md](delivery-protocol.md) | How agent output lands: diffs first, tests attached in the same delivery, clarifying questions bounded to named options. |
 | [propose-confirm-execute.md](propose-confirm-execute.md) | The three-step gate for irreversible actions: state what will happen, get the confirm, then act. |
+| [kiss-plain-language.md](kiss-plain-language.md) | K.I.S.S. (Keep It Simple System): fourteen rules that make replies readable by someone who does not write code. Answer first, next step second, no jargon, with a rule that the simplifying never drops a warning or number. Ships with an installable Claude Code output style. |
 
 [SKILL.md](SKILL.md) is the machine-readable entry point for skill indexes
 (name, description, the same table); this README is the human one.

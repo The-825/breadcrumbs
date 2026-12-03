@@ -336,6 +336,13 @@
       "selftest": null
     },
     {
+      "path": "templates/output-styles",
+      "kind": "template-suite",
+      "what": "Installable Claude Code output styles. First one: K.I.S.S., plain-language replies for readers who do not write code.",
+      "assumes": "Claude Code; the style file goes in .claude/output-styles/.",
+      "selftest": null
+    },
+    {
       "path": "templates/standing-agents",
       "kind": "template-suite",
       "what": "The standing-agent fleet kit: registry, boot packs, routine prompts, wake routing, the summon protocol, and the a2a task bus pattern.",
@@ -352,7 +359,7 @@
     {
       "path": "skills",
       "kind": "skill-suite",
-      "what": "Paste-able rule sets for a rules file: session efficiency, data truth, flag lifecycle, regression layering, forward-only migrations, reuse-first, delivery protocol, propose-confirm-execute, adoption verifier.",
+      "what": "Paste-able rule sets for a rules file: session efficiency, data truth, flag lifecycle, regression layering, forward-only migrations, reuse-first, delivery protocol, propose-confirm-execute, adoption verifier, K.I.S.S. plain-language replies.",
       "assumes": "Each file states its own assumptions in its header.",
       "selftest": null
     },

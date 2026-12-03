@@ -28,6 +28,7 @@ prevent, then gives you the block to copy.
 | [delivery-protocol.md](delivery-protocol.md) | Full-file re-prints, unverified code, and open-ended clarifying questions |
 | [propose-confirm-execute.md](propose-confirm-execute.md) | Irreversible actions taken before the operator saw what would happen |
 | [ecosystem-scout.md](ecosystem-scout.md) | External tools adopted on enthusiasm or dismissed on stack mismatch, with the transferable concept lost either way |
+| [kiss-plain-language.md](kiss-plain-language.md) | Replies written for engineers landing in front of people who are not: the next step buried, jargon unexplained |
 
 ## How to adopt
 
