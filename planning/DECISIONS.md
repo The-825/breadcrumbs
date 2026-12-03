@@ -806,3 +806,8 @@ Source: Maintainer direction of 2026-12-01.
 Ruling: `ship-it` is the one approval label in every repo that runs the merge gate. Gates keep accepting `greenlight` as a deprecated alias so no old PR or in-flight label breaks, and the label is never deleted without its own ruling. The kit ships `labels.json` and `sync_labels.py` so every repo gets the same label set; the script never deletes.
 Why: Some repos accepted either label and others only the old one, so the owner had to guess which to apply based on the repo.
 Source: Maintainer decision-card answer of 2026-12-01.
+
+## D-90 · 2026-12-02 · A fresh reviewer agent records the review receipt itself
+Ruling: The pre-push review gate accepts a receipt recorded by an agent that did not write the diff, with no human step. That reviewer records under its own name (`--reviewer`, `--kind agent`, and a required `--session` run id). The author never records its own review: `record` refuses a reviewer that matches a commit author, a `Co-Authored-By` name or the `Agent:` trailer, and vague names. Every `record` call, including refused and `findings` ones, is appended to a local log with the reviewer's identity. The rules block `ci-kit/prepush/review-rules-block.md` carries this into each repo's rules file.
+Why: Agents were refused when recording a receipt, so the owner had to type the command each time. Whether the work was independently reviewed is the question; who types the command is not.
+Source: Maintainer decision-card answer of 2026-12-02 (item 7).

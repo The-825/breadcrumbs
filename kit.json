@@ -268,7 +268,7 @@
     {
       "path": "ci-kit/prepush/review_gate.py",
       "kind": "tool",
-      "what": "Independent-review receipt gate called by the pre-push hook: an agent branch with a diff over 10 lines cannot be pushed until someone other than the author has reviewed that exact tree and recorded a clean receipt. Honor-system record, not proof. The base branch can switch it off; the pushed commit cannot.",
+      "what": "Independent-review receipt gate called by the pre-push hook: an agent branch with a diff over 10 lines cannot be pushed until someone other than the author has reviewed that exact tree and recorded a clean receipt. A fresh reviewer agent records its own verdict with no human step; the author cannot, and every attempt is logged with the reviewer's name. Honor-system record, not proof. The base branch can switch it off; the pushed commit cannot.",
       "assumes": "git, Python 3.9+; agent branches named claude/, codex/ or gemini/. Ships the gate and the record command, not the reviewer.",
       "selftest": "python3 -m unittest discover -s ci-kit/prepush/tests"
     },
@@ -606,6 +606,13 @@
       "kind": "template",
       "what": "Eight-line marker-delimited rules block (PR labels and merge) to paste into every repo's rules file so the wording cannot drift between repos.",
       "assumes": "A repo that runs the label-driven merge gate and auto-greenlight from this kit.",
+      "selftest": null
+    },
+    {
+      "path": "ci-kit/prepush/review-rules-block.md",
+      "kind": "template",
+      "what": "Marker-delimited rules block (review before the push) to paste into every repo's rules file: a fresh reviewer agent records its own verdict with no human step, and the author never records its own review.",
+      "assumes": "A repo with the pre-push hook from ci-kit/prepush/ installed and agent branches named claude/, codex/ or gemini/.",
       "selftest": null
     }
   ]
