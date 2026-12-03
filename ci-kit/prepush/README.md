@@ -92,13 +92,29 @@ them, a second reader can, and it is cheaper before the push than after it.
 On a `claude/`, `codex/` or `gemini/` branch whose diff against the base is over 10 lines,
 the push is blocked until a receipt exists for those exact changes:
 
-1. Someone other than the author reviews the diff. Use a fresh reviewer agent that sees the
+1. A reviewer that did not write the diff reads it. Use a fresh reviewer agent that sees the
    diff and the repo's rules file but not the author's reasoning, or Codex where it is signed
-   in, or a peer thread. Fix every P1 and P2.
-2. Record it with the command the block message prints, for example
-   `python3 ~/.local/share/prepush-ci/review_gate.py record --reviewer <name> --verdict clean --sha <sha> --base main`.
+   in, or a peer thread. It fixes nothing; it reports. The author fixes every P1 and P2 and
+   asks again.
+2. The reviewer records its own verdict, with no human step, under its own name:
+   `python3 ~/.local/share/prepush-ci/review_gate.py record --reviewer <reviewer-name> --kind agent --session <run id> --verdict clean --sha <sha> --base main`.
+   The author never records its own review. `record` refuses a reviewer that matches an author
+   of the branch's commits (author name or email, a `Co-Authored-By` name, or the `Agent:` trailer)
+   and refuses vague names like `self` or `me`. A `--verdict findings` call is logged and writes no receipt.
 3. Push. The receipt is keyed to a hash of the branch's own diff (whitespace included), so a rebase or a merge
    of the base does not void it, and any change to the code after the review does.
+
+Every `record` call lands in an append-only log (`prepush-review/log.jsonl` in the repo's git directory):
+reviewer, kind, session, head, diff id, size and the outcome (`recorded`, `findings` or `refused`). Read it with
+`review_gate.py log -n 20`. The push output names the reviewer that passed the diff.
+
+Prompt for the reviewer agent (paste into the subagent or fresh session; fill in the sha):
+
+> Review the diff of `<sha>` against `origin/main` for correctness bugs, broken repo rules and
+> security problems. You did not write it, so judge it cold. Report each finding as P1, P2 or
+> nit with file and line. If there is no P1 or P2, run the `record` command above with your own
+> name as `--reviewer` and `--verdict clean`. If there is one, run it with `--verdict findings`
+> and stop. Do not edit the code.
 
 Details that matter:
 
@@ -112,7 +128,9 @@ Details that matter:
 - Set `{"review": "off"}` in `.prepush-ci.json` on the base branch to turn it off for a
   repo. A branch cannot turn it off for itself: the setting is read from the base.
 - The receipt is an honor-system record, not proof. Code on your machine can still write one
-  by hand. It stops the usual failure, pushing with no second look, and leaves a name to ask.
+  by hand, and a name that differs from the author's proves nothing about who ran it. It stops the usual failure, pushing with
+  no second look, and leaves a name and a log to ask. The author agent running `record` under a made-up reviewer
+  name is a rule violation, not something the tool can detect.
 
 ## Trust boundary
 
