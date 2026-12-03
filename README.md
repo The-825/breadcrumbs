@@ -14,7 +14,7 @@
 appraisal and Hot100 charts. [Migration and ownership](docs/staletoast-separation.md)
 explain the pinned export and compatibility routes.
 
-**Check your own repo:** [scan a public GitHub repo for free](https://trust.the825.co/scan), with no
+**Check your own repo:** [scan a public GitHub repo for free](https://trust.the825.co/scan?src=from-breadcrumbs), with no
 sign-in, to see which protections it is missing.
 
 *One person's working answer to a specific problem: how do I get the most out of AI
