@@ -41,7 +41,14 @@ A check that cannot run reports SKIPPED, never PASSED. Skips are listed in the s
 | Steps that install system packages, and the steps after them in that job | Needs root; later steps assume the install happened |
 | A step whose command is not installed, or that fails only on a missing package | An environment gap says nothing about your change |
 | A Node or Python step when the installed major is older than the workflow's `setup-node` or `setup-python` version | Unreliable results. A pinned toolchain under `~/.local/node<major>` is used when present |
+| A step that fails because a tool refuses to run as root (`initdb`, `pg_ctl`, the PostgreSQL server, Chromium without `--no-sandbox`), when the hook itself runs as root | GitHub-hosted runners are not root, so the refusal says nothing about your change |
 | A step that exceeds `PREPUSH_CI_STEP_TIMEOUT` seconds (default 600) | Not verified |
+
+The root skip covers the whole of that one step: once the refusal shows in its output, any
+other failure in the same step goes unreported too. Later steps in the job still run, so a step
+that needs what the skipped one would have set up (a database it started, say) is reported
+FAILED and blocks the push. Skip those steps in `.prepush-ci.json` (below), which skips them on every machine,
+or run the hook as an ordinary user.
 
 Dependency installs (`npm ci`, `pip install`, `apt-get`) are not rerun as part of a step.
 When a lockfile exists and its `node_modules` does not, the workflow's own install line runs

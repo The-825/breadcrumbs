@@ -295,6 +295,15 @@ class HookEndToEnd(unittest.TestCase):
         r = self.commit_and_push('test "$CANARY_API_TOKEN" = canary-secret', env=env)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr)
 
+    def test_a_step_whose_tool_refuses_root_does_not_block_a_root_shell(self):
+        if not m._is_root():
+            self.skipTest("needs a root shell")
+        r = self.commit_and_push('if [ "$(id -u)" = 0 ]; then echo "tool cannot be run as root" >&2; exit 1; fi')
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertIn("0 passed, 0 FAILED, 1 skipped", r.stdout + r.stderr)
+        self.assertIn("CI covers it", r.stdout + r.stderr)
+        self.assertTrue(self.remote_has_branch())
+
     def big_change(self):
         (self.repo / "feature.txt").write_text("line\n" * 40)
         sh(self.repo, "git", "add", "-A")
@@ -558,6 +567,43 @@ class HookEndToEnd(unittest.TestCase):
         r = sh(self.repo, "git", "push", "origin", "main", check=False)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr)
         self.assertIn("NOTHING was checked", r.stdout + r.stderr)
+
+
+class RootRefusalTests(unittest.TestCase):
+    def run_step(self, script, is_root):
+        step = m.Step("ci.yml", "j", "Gate", script, {}, "", "bash")
+        saved, m._is_root = m._is_root, (lambda: is_root)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                snap = os.path.join(tmp, "tree")
+                os.mkdir(snap)
+                return m.run_step(step, snap, m.scrubbed_env(tmp))[:2]
+        finally:
+            m._is_root = saved
+
+    SHY = 'echo "initdb: error: cannot be run as root" >&2; exit 1'
+
+    def test_a_tool_refusing_root_under_a_root_shell_is_skipped_with_the_reason(self):
+        status, why = self.run_step(self.SHY, is_root=True)
+        self.assertEqual("SKIPPED", status)
+        self.assertIn("refuses to run as root", why)
+        self.assertIn("not verified", why)
+
+    def test_the_same_message_from_a_non_root_shell_is_a_real_failure(self):
+        self.assertEqual(("FAILED", "exit 1"), self.run_step(self.SHY, is_root=False))
+
+    def test_an_ordinary_failure_under_a_root_shell_still_fails(self):
+        self.assertEqual(("FAILED", "exit 3"), self.run_step("echo 2 tests failed; exit 3", is_root=True))
+
+    def test_a_passing_step_that_mentions_the_refusal_is_still_passed(self):
+        self.assertEqual(("PASSED", ""), self.run_step('echo "note: cannot be run as root"', is_root=True))
+
+    def test_refusal_wording_is_recognised_and_ordinary_failures_are_not(self):
+        for line in ("initdb: error: cannot be run as root", "pg_ctl: cannot be run as root",
+                     '"root" execution of the PostgreSQL server is not permitted',
+                     "Running as root without --no-sandbox is not supported"):
+            self.assertTrue(m.REFUSES_ROOT.search(line), line)
+        self.assertFalse(m.REFUSES_ROOT.search("AssertionError: expected root node to be a div"))
 
 
 class InstallerTests(unittest.TestCase):
