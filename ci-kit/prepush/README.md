@@ -112,9 +112,13 @@ the push is blocked until a receipt exists for those exact changes:
 3. Push. The receipt is keyed to a hash of the branch's own diff (whitespace included), so a rebase or a merge
    of the base does not void it, and any change to the code after the review does.
 
-Every `record` call that can measure the diff lands in an append-only log (`prepush-review/log.jsonl` in the repo's git directory):
-reviewer, kind, session, head, diff id, size and the outcome (`recorded`, `findings` or `refused`). Read it with
-`review_gate.py log -n 20`. The push output names the reviewer that passed the diff.
+The audit log in the repository's Git directory records clean, findings and refused
+attempts that can measure the diff and read the authors. It stores the claimed reviewer,
+kind, session, head, diff id, size and outcome. A clean entry is flushed and checked
+before the receipt is published. The push check requires a matching entry. If an older
+receipt lacks an audit entry, the reviewer needs to record it again. A recorded entry
+can remain after a receipt write fails. It does not mean the receipt was published or
+the push passed. Use `review_gate.py log -n 20` to read the log.
 
 The matching rules for your repo's rules file are in [review-rules-block.md](review-rules-block.md). Needs git 2.24 or newer.
 

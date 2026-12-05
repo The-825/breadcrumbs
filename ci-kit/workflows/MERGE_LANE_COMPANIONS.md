@@ -52,7 +52,7 @@ green, reviewed agent PRs sitting for days because the only path to merge was an
 operator clicking a label. It applies the label itself when every one of these holds on
 the current head: an agent branch from the same repository targeting the default
 branch, not a draft; at least one check run and all of them passed; no merge conflict;
-the Codex review of that exact head finished with no unresolved findings; and no changed
+a Codex code review of that exact head finished and says in so many words that nothing is unresolved (a security-only review never counts, and a security finding still blocks); and no changed
 file is on the operator-only list (merge machinery, deploy and promotion, migrations,
 secrets and environment config, dependency manifests, rules files, deletions and
 renames). Anything that misses a condition waits for a human, exactly as before. It runs

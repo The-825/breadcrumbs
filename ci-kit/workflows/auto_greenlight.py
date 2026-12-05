@@ -91,11 +91,10 @@ def _codex_state(body: str) -> dict | None:
 
 
 def codex_verdict(head_sha: str, comments: list[dict]) -> str:
-    """clean | running | stale | none | failed | findings.
+    """clean | running | stale | none | failed | findings | inconclusive.
 
-    The code track, when it has run on this PR, must have reviewed the head.
-    The security track runs once at open and is judged on its own commit;
-    when it is the only track, it must also have reviewed the head.
+    A completed code review of the head must explicitly report no unresolved
+    findings. The security track remains supplemental and can block approval.
     """
     states = [st for c in comments
               if (c.get("user") or {}).get("login") == CODEX_BOT
@@ -106,22 +105,18 @@ def codex_verdict(head_sha: str, comments: list[dict]) -> str:
             if isinstance(st.get("code_review"), dict) and st["code_review"].get("commit_sha")]
     sec = [st["security_review"] for st in states
            if isinstance(st.get("security_review"), dict) and st["security_review"].get("commit_sha")]
-    if code:
-        current = [r for r in code if r.get("commit_sha") == head_sha]
-        if not current:
-            return "stale"
-        reviews = current + sec
-    else:
-        current = [r for r in sec if r.get("commit_sha") == head_sha]
-        if not current:
-            return "stale" if sec else "none"
-        reviews = current
+    current = [r for r in code if r.get("commit_sha") == head_sha]
+    if not current:
+        return "stale" if code else "none"
+    reviews = current + sec
     if any(r.get("status") in (None, "running", "queued", "pending") for r in reviews):
         return "running"
     if any(r.get("status") != "completed" for r in reviews):
         return "failed"
     if any(r.get("has_unresolved_findings") for r in reviews):
         return "findings"
+    if any(r.get("has_unresolved_findings") is not False for r in current):
+        return "inconclusive"
     return "clean"
 
 

@@ -22,10 +22,15 @@ def pr(**kw):
     return base
 
 
-def codex(code_sha=HEAD, status="completed", unresolved=False, sec_sha=None):
+def codex(code_sha=HEAD, status="completed", unresolved=False, sec_sha=None, **code_fields):
     state = {"code_review": {"commit_sha": code_sha, "status": status, "has_unresolved_findings": unresolved},
              "security_review": {"commit_sha": sec_sha, "status": "completed" if sec_sha else None,
                                  "has_unresolved_findings": None}}
+    state["code_review"].update(code_fields)
+    return review_comment(state)
+
+
+def review_comment(state):
     body = "<!-- codex-review-state:v1 " + json.dumps(state).replace("{", "&#123;").replace("}", "&#125;") + " -->"
     return [{"user": {"login": ag.CODEX_BOT}, "body": body}]
 
@@ -73,9 +78,29 @@ class AutoGreenlightTests(unittest.TestCase):
         self.assertEqual(run(comments=codex(status="running"))[1], "codex review running")
         self.assertEqual(run(comments=codex(unresolved=True))[1], "codex review findings")
 
-    def test_security_only_review_must_match_head(self):
-        self.assertTrue(run(comments=codex(code_sha=None, sec_sha=HEAD))[0])
-        self.assertFalse(run(comments=codex(code_sha=None, sec_sha="b" * 40))[0])
+    def test_security_only_review_cannot_authorize(self):
+        for unresolved in (False, None):
+            with self.subTest(unresolved=unresolved):
+                comments = review_comment({"security_review": {
+                    "commit_sha": HEAD, "status": "completed", "has_unresolved_findings": unresolved}})
+                self.assertEqual(run(comments=comments), (False, "codex review none"))
+
+    def test_code_review_requires_explicit_false(self):
+        state = {"code_review": {"commit_sha": HEAD, "status": "completed"}}
+        self.assertEqual(run(comments=review_comment(state)), (False, "codex review inconclusive"))
+        for unresolved in (None, 0, ""):
+            with self.subTest(unresolved=unresolved):
+                self.assertEqual(run(comments=codex(unresolved=unresolved)),
+                                 (False, "codex review inconclusive"))
+        self.assertEqual(run(comments=codex(has_any_findings=True)), (True, "safe"))
+        self.assertEqual(run(comments=codex(sec_sha="b" * 40)), (True, "safe"))
+
+    def test_supplemental_security_review_can_block(self):
+        for status, unresolved, verdict in (("pending", None, "running"), ("completed", True, "findings")):
+            with self.subTest(status=status, unresolved=unresolved):
+                comments = codex() + review_comment({"security_review": {
+                    "commit_sha": "b" * 40, "status": status, "has_unresolved_findings": unresolved}})
+                self.assertEqual(run(comments=comments), (False, f"codex review {verdict}"))
 
     def test_operator_only_paths(self):
         for name in (".github/workflows/ci.yml", "netlify.toml", "db/migrations/001.sql",
@@ -97,9 +122,7 @@ class HeadRecheckTests(unittest.TestCase):
     def run_main(self, head_after_label):
         from unittest import mock
         state = {"labeled": False}
-        clean = [{"user": {"login": ag.CODEX_BOT}, "body": "<!-- %s %s -->" % (
-            ag.CODEX_MARKER, json.dumps({"security_review": {
-                "commit_sha": HEAD, "status": "completed", "has_unresolved_findings": False}}))}]
+        clean = codex()
 
         def fake_json(path):
             if path == "repos/o/r":

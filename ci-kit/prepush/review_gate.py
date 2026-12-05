@@ -14,8 +14,8 @@ without any second look) and leaves a name to ask when the look was skipped.
 
 A fresh reviewer agent that did not write the diff runs `record` itself, under its own
 identity, with no human in the loop. The author never records its own review: `record`
-refuses a reviewer that matches an author of the changes. Every attempt, including the
-refused and the "findings" ones, is appended to a log with the reviewer's identity.
+refuses a reviewer that matches an author of the changes. Eligible attempts are
+logged under the claimed identity. A clean receipt requires a matching audit row.
 """
 import argparse
 import fnmatch
@@ -24,12 +24,14 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 
 AGENT_BRANCHES = ("claude/*", "codex/*", "gemini/*")
 SMALL_DIFF_LINES = 10
 RECEIPT_DIR = "prepush-review"
 LOG_NAME = "log.jsonl"
+AUDIT_FIELDS = ("key", "head", "reviewer", "kind", "session", "verdict", "note")
 FETCH_TIMEOUT = 60
 KINDS = ("agent", "human")
 # Names that say "me" rather than who: a reviewer must be identifiable in the log.
@@ -62,10 +64,13 @@ def _log(repo, entry):
     entry = dict(entry, at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "a") as f:
+        with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, sort_keys=True) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
     except OSError as e:
-        raise SystemExit("review_gate: could not write the review log %s (%s). Nothing was recorded." % (path, e))
+        raise SystemExit("review_gate: could not write the review log %s (%s). No new receipt was published."
+                         % (path, e))
 
 
 def authors(repo, sha, base):
@@ -140,6 +145,24 @@ def review_mode(repo, base):
         return "required"
 
 
+def has_recorded_audit(repo, receipt):
+    if not all(field in receipt for field in AUDIT_FIELDS):
+        return False
+    try:
+        with open(log_path(repo), encoding="utf-8") as log:
+            for line in log:
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if (isinstance(row, dict) and row.get("event") == "recorded"
+                        and all(field in row and row[field] == receipt[field] for field in AUDIT_FIELDS)):
+                    return True
+    except (OSError, UnicodeError):
+        return False
+    return False
+
+
 def check(repo, sha, branches, base):
     """Returns (ok, message). branches is every remote ref this commit is being pushed to."""
     if isinstance(branches, str):
@@ -159,13 +182,15 @@ def check(repo, sha, branches, base):
     path = receipt_path(repo, key)
     if os.path.exists(path):
         try:
-            rec = json.load(open(path))
-            if rec.get("verdict") == "clean" and rec.get("key") == key:
-                return True, "reviewed by %s (%s)" % (rec.get("reviewer", "?"), rec.get("kind", "unknown"))
-        except ValueError:
+            with open(path, encoding="utf-8") as f:
+                rec = json.load(f)
+            if (isinstance(rec, dict) and rec.get("verdict") == "clean" and rec.get("key") == key
+                    and has_recorded_audit(repo, rec)):
+                return True, "reviewed by %s (%s)" % (rec["reviewer"], rec["kind"])
+        except (OSError, ValueError):
             pass
     return False, (
-        "no independent review of these changes (%d lines, id %s).\n"
+        "no independent review accepted for these changes (%d lines, id %s). A matching audit record is required.\n"
         "  1. Have someone other than the author review the diff against origin/%s\n"
         "     (a fresh reviewer agent, Codex, or a peer thread). Fix every P1 and P2 finding.\n"
         "  2. The reviewer records its own clean result under its own name. The author does not:\n"
@@ -199,9 +224,23 @@ def record(repo, sha, base, reviewer, verdict, note, kind="agent", session=""):
     rec = {"key": key, "head": sha, "reviewer": who, "kind": kind, "session": session,
            "verdict": verdict, "note": note, "authors": sorted(wrote),
            "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-    with open(path, "w") as f:
-        json.dump(rec, f)
     _log(repo, dict(entry, event="recorded"))
+    if not has_recorded_audit(repo, rec):
+        raise SystemExit("review_gate: the audit record could not be read back. No new receipt was published.")
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=os.path.dirname(path),
+                                         delete=False) as f:
+            temporary = f.name
+            json.dump(rec, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temporary, path)
+    except OSError as e:
+        raise SystemExit("review_gate: could not publish the review receipt (%s)." % e)
+    finally:
+        if temporary is not None and os.path.exists(temporary):
+            os.unlink(temporary)
     return path
 
 
