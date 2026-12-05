@@ -185,6 +185,9 @@
     "I need to see task outcomes, checked steps, blockers and parent contributions": [
       "templates/workflow-worksheets/task-outcome.md",
       "templates/workflow-worksheets/task-outcome.html"
+    ],
+    "a reported number has no owner, counting rule or way to check it": [
+      "templates/DESCRIPTION_CARD_TEMPLATE.md"
     ]
   },
   "artifacts": [
@@ -536,6 +539,13 @@
       "kind": "template",
       "what": "One handoff packet shape: topic, decisions, dated sources, freshness, next action, and a status ladder that never skips from delivered to done.",
       "assumes": "Markdown, filled by hand or posted as a pull request comment; no tooling required. Template only, no automation ships with it.",
+      "selftest": null
+    },
+    {
+      "path": "templates/DESCRIPTION_CARD_TEMPLATE.md",
+      "kind": "template",
+      "what": "One description card per reported count: purpose, period, owner, source of record, counting rule, search keywords, and where to verify (saved query, checked result, rerun check), with a filled fictional example.",
+      "assumes": "Markdown, filled by hand and kept next to the report it describes. Template only, no tooling ships with it; the example's file paths point to nothing real.",
       "selftest": null
     },
     {
