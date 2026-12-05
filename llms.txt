@@ -88,7 +88,7 @@ are separate evidence classes.
 - [skills/](skills/): session efficiency, data truth, flag lifecycle,
   regression layering, reuse-first, delivery protocol, and more; each opens
   with the failure it prevents.
-- [checklists/](checklists/): continuity sweep, PR discipline, pre-push, policy-to-controls.
+- [checklists/](checklists/): continuity sweep, PR discipline, pre-push, policy-to-controls, description card checks.
 
 ## Running many sessions (fleet patterns)
 
