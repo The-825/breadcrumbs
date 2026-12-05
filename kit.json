@@ -544,7 +544,7 @@
     {
       "path": "templates/DESCRIPTION_CARD_TEMPLATE.md",
       "kind": "template",
-      "what": "One description card per reported count: purpose, period, owner, source of record, counting rule, search keywords, and where to verify (saved query, checked result, rerun check), with a filled fictional example.",
+      "what": "One description card per reported count: purpose, period, owner, source of record, optional source revision and last refresh, counting rule, a prior period only when it reports a comparison, search keywords, and where to verify (saved query, checked result, rerun check), with a filled fictional example.",
       "assumes": "Markdown, filled by hand and kept next to the report it describes. Template only, no tooling ships with it; the example's file paths point to nothing real.",
       "selftest": null
     },

@@ -15,7 +15,10 @@ It describes one count. The exercise in [Make a number explainable](../docs/prac
 **Reporting period:** <the window, and how often it is counted>
 **Owner:** <a role, not a personal name>
 **Source of record:** <the one source that wins when sources disagree>
+**Source revision (optional):** <version, export date or file digest of the source this count was run on>
+**Last refresh (optional):** <when the count was last rerun, with time zone>
 **Counting rule:** <what counts as one, and how often one thing may count>
+**Prior period (only if this card reports a comparison):** <the earlier period, counted with this same rule>
 **Search keywords:** <words a person would type to find this card>
 
 ## Where to verify the result
@@ -31,7 +34,10 @@ It describes one count. The exercise in [Make a number explainable](../docs/prac
 - **Reporting period.** State the window and the cadence together, such as "fall term, one count per week." Say which day a week starts on if it matters.
 - **Owner.** Use a role, so the card survives a job change. The owner answers questions and approves changes to the counting rule.
 - **Source of record.** Name one source. If two sources can disagree, say which one wins and write the other one's name beside it.
+- **Source revision.** Optional. Name the exact version of the source the count was run on, such as an export date, a version number or a file digest, so a later reader can tell whether the source has changed since. If you cannot tell, write `not recorded`.
+- **Last refresh.** Optional. Give the date and time the count was last rerun, with the time zone. A count with no refresh time looks current whether or not it is.
 - **Counting rule.** This is the grain. Write what one row means and when the same thing may be counted twice. Two or three short lines are enough.
+- **Prior period.** Leave this line out unless the card reports a comparison. If it does, name the earlier period and confirm it was counted with the same rule and the same kind of source. If it was not, write `not available` instead of comparing unlike inputs, and do not infer a trend from them.
 - **Search keywords.** Include the words a tired colleague would type, including the wrong ones. Add the old name if the report was renamed.
 - **Saved query.** Point to a file someone can run. A query pasted into chat is not saved.
 - **Checked result.** Point to the output a person compared against the source by hand. If no one has done that yet, write `not yet checked`. Do not link an unchecked result as if it were checked.
@@ -41,7 +47,7 @@ If you do not know a field, write `not recorded` and name who can fill it. An in
 
 ## Filled example (fictional)
 
-A made-up tutoring program, used only to show the shape. Nothing here is real data.
+A made-up tutoring program, used only to show the shape. Nothing here is real data. This card reports no comparison, so it has no prior period line.
 
 ```markdown
 # Weekly tutoring attendance
@@ -50,6 +56,8 @@ A made-up tutoring program, used only to show the shape. Nothing here is real da
 **Reporting period:** Fall term, one count per week, Monday to Sunday.
 **Owner:** Program coordinator, Maple Street Tutoring.
 **Source of record:** Corrected sign-in register.
+**Source revision:** Register export saved the Monday after week 7 closed, second version.
+**Last refresh:** Monday after week 7 closes, 9:00 AM Pacific.
 **Counting rule:**
 - One record per student per session.
 - One count per student per week.
@@ -60,6 +68,12 @@ A made-up tutoring program, used only to show the shape. Nothing here is real da
 **Saved query:** queries/weekly_unique_students.sql
 **Checked result:** results/fall-week-07-unique-students.csv
 **Rerun check:** Re-import the register, then rerun the saved query. The unique-student count must not change. If it moves, stop and read the rejected-records note before reporting.
+```
+
+If a card does report a comparison, add one line like this and nothing more:
+
+```markdown
+**Prior period:** Week 6, counted with the same rule from the same register. Compare only if the rule matches; otherwise write `not available`.
 ```
 
 ## Limits
