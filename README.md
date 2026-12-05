@@ -250,7 +250,13 @@ here first if you want to see the shape of the output; this repo's own run is in
 
 Everything is MIT licensed. See [LICENSE](LICENSE). Take it, adapt it, ship it.
 
-*The longer story of the system this came from is now available in
-[*From Archivist to Architect*](https://www.amazon.com/dp/B0HM4FSCBH). The repo stands
-on its own, and the book explains the path from maintaining records to designing the
-system beneath them.*
+## Also from The 825
+
+The repo stands on its own. These are the other things I build:
+
+- [Trust Plane](https://trust.the825.co/): keeps work moving between AI agents, so the goal,
+  the finished work and the next step travel with each handoff.
+- [Data Kits](https://the825.co/services/public-data/): public data packaged for people and
+  their agents, with free sample files you can inspect before buying.
+- [*From Archivist to Architect*](https://the825.co/archivist-to-architect/): the book behind
+  this repo, on the path from maintaining records to designing the system beneath them.
