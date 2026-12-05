@@ -15,10 +15,10 @@ It describes one count. The exercise in [Make a number explainable](../docs/prac
 **Reporting period:** <the window, and how often it is counted>
 **Owner:** <a role, not a personal name>
 **Source of record:** <the one source that wins when sources disagree>
-**Source revision (optional):** <version, export date or file digest of the source this count was run on>
-**Last refresh (optional):** <when the count was last rerun, with time zone>
+**Source revision:** <optional: version, export date or file digest of the source this count was run on>
+**Last refresh:** <optional: when the count was last rerun, with time zone>
 **Counting rule:** <what counts as one, and how often one thing may count>
-**Prior period (only if this card reports a comparison):** <the earlier period, counted with this same rule>
+**Prior period:** <only if this card reports a comparison: the earlier period, counted with this same rule>
 **Search keywords:** <words a person would type to find this card>
 
 ## Where to verify the result
@@ -70,10 +70,10 @@ A made-up tutoring program, used only to show the shape. Nothing here is real da
 **Rerun check:** Re-import the register, then rerun the saved query. The unique-student count must not change. If it moves, stop and read the rejected-records note before reporting.
 ```
 
-If a card does report a comparison, add one line like this and nothing more:
+If a card does report a comparison, add one line like this. Write `not available` in place of the description if the earlier period was not counted the same way:
 
 ```markdown
-**Prior period:** Week 6, counted with the same rule from the same register. Compare only if the rule matches; otherwise write `not available`.
+**Prior period:** Week 6, counted with the same rule from the same register.
 ```
 
 ## Limits
