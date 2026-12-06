@@ -9,7 +9,7 @@ operator label, the extracted decision script, the label-free lanes, and the
 staging-promotion model, documented in
 [docs/staging-promotion.md](../../docs/staging-promotion.md)) and bind any variant that
 grows those parts. Gotchas 13 through 18 are later additions from continued production use and
-bind any variant, first generation included. Read
+bind any variant, first generation included (18 where the gate publishes Pages). Read
 this before adapting the template, and re-read it before "simplifying" it.
 
 The reusable core is a single `requiredChecksGreen(headSha)` gate driven by an explicit

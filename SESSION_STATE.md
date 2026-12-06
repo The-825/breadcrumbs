@@ -5,7 +5,7 @@
 > grows into a log. Durable rules belong in CLAUDE.md, durable rulings in
 > `planning/DECISIONS.md`; this file holds only the rolling state.
 
-Last refreshed: 2026-12-04 UTC by Claude Code
+Last refreshed: 2026-12-04 UTC by Claude Code; open PR lines rechecked 2026-12-05
 Checkpoint status: partly verified (main, PRs, issues and the decisions ledger checked 2026-12-04; "Carried forward" items were not re-checked)
 Owning repository: `The-825/breadcrumbs`
 Source revisions: `origin/main` `70e71d7` (PR #228)
@@ -15,7 +15,7 @@ Source revisions: `origin/main` `70e71d7` (PR #228)
 - Owning record: nothing in flight on main. The launch-week PRs #215 to #228 have all
   landed; the collaborative intelligence rename (#227, D-91) and the README origin and
   scan line (D-92) are part of them.
-- Next action (noted 2026-12-05): the closeout batch (#229 to #231) has merged and #232
+- Next action (noted 2026-12-05): #229 to #231 have merged and #232
   is an open draft. Start from the open PR and issue lists below, and confirm with the
   maintainer before touching anything not listed.
 
@@ -26,8 +26,8 @@ Source revisions: `origin/main` `70e71d7` (PR #228)
   scheduled inward discovery).
 - Merge lane: agent PRs on `claude/*` and `codex/*` branches are merged only by the gate
   in `.github/workflows/`. `ship-it` is the one approval label (D-89; `greenlight` stays
-  accepted). The kit ships automatic labeling (D-87) that this repo does not install; the
-  label is withdrawn when the head moves (#220), and approved PRs update with main (D-88).
+  accepted). The kit ships automatic labeling (D-87) that this repo does not install; here the
+  gate treats a label older than the head as stale, and approved PRs update with main (D-88).
 - Pre-push: the CI mirror (#221) and the independent review receipt (#222) block a push
   until a reviewer other than the author records a clean result (D-90, #226).
 - The public term is "collaborative intelligence" (D-91). File paths keep the old

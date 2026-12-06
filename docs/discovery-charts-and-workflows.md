@@ -34,7 +34,8 @@ python site/build_discovery.py --check
 
 New editions are frozen in the StaleToast repository, not here. In this checkout
 `build_priorities.py --write` and `build_discovery.py --edition-date` are refused.
-This checkout only checks and builds from the pinned StaleToast export. See
+Chart data here comes from the pinned StaleToast export. Workflow and prompt
+catalogs still build from the registries here. See
 [ownership](staletoast-separation.md).
 
 The existing Pages workflow publishes main after direct pushes or a successful
