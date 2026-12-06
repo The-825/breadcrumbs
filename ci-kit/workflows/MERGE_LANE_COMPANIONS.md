@@ -7,7 +7,7 @@ The automerge template in this directory ships label-gated by default (`REQUIRE_
 necessary, and an operator-applied approval label is the explicit merge instruction. That
 gate buys a human in the loop at the cost of one manual action per PR.
 
-The three workflows and one template in this set exist to make that manual action cheap
+The four workflows and one template in this set exist to make that manual action cheap
 without removing it. The framing matters, so here it is plainly: **these are conveniences
 around a human-held approval, not a replacement for it.** The comment command and the bulk
 labeler only APPLY the label. Neither one merges anything, and neither one decides
@@ -161,9 +161,10 @@ Every file in the set is written to fail closed and to fail loudly:
 - **Pushes go to PR heads only, never to the base.** The branch updater cannot re-fire
   itself directly, and its indirect cascade strictly shrinks the set of open agent PRs,
   so it terminates.
-- **The conveniences hold no authority.** Remove all three workflows and the merge lane
+- **The manual conveniences hold no authority.** Remove all four workflows and the merge lane
   still works; the operator is back to clicking labels by hand. Nothing in the set can
-  merge a PR, approve its own change, or widen the gate.
+  merge a PR or widen the gate. The optional `auto-greenlight.yml` can apply the
+  label, only within its own rules.
 
 One more adoption note: these files ARE merge machinery. If you run a protected-paths
 policy that human-gates changes to the merge gate itself, list these workflows in it. A
