@@ -11,7 +11,7 @@ This set is four workflows and one template. Three of the workflows make that ma
 action cheap without removing it: **they are conveniences around a human-held approval,
 not a replacement for it.** The comment command and the bulk labeler only APPLY the label
 on the operator's word, and the branch updater only carries a fresh label across a clean
-base update. None of the three merges anything or decides what is approved. The fourth,
+base update. None of the three merges a PR or decides what is approved. The fourth,
 the optional `auto-greenlight.yml`, is the exception: it applies the label itself to
 low-risk PRs that meet every condition. The merge gate evaluates separately, with its own
 fail-closed guards, in every case.

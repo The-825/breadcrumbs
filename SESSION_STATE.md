@@ -26,8 +26,8 @@ Source revisions: `origin/main` `70e71d7` (PR #228)
   scheduled inward discovery).
 - Merge lane: agent PRs on `claude/*` and `codex/*` branches are merged only by the gate
   in `.github/workflows/`. `ship-it` is the one approval label (D-89; `greenlight` stays
-  accepted). The kit ships automatic labeling (D-87) that this repo does not install; here the
-  gate treats a label older than the head as stale, and approved PRs update with main (D-88).
+  accepted). Automatic labeling (D-87) is not installed here; a label older than the head is
+  stale. The branch updater (D-88) has no runs (gate merges fire no push); dispatch it by hand.
 - Pre-push: the CI mirror (#221) and the independent review receipt (#222) block a push
   until a reviewer other than the author records a clean result (D-90, #226).
 - The public term is "collaborative intelligence" (D-91). File paths keep the old
