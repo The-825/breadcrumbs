@@ -196,9 +196,10 @@ about which half is proven. Do these in order and stop when you have had enough 
    first thing every session reads.
 5. **A merge gate with teeth.** [`ci-kit/workflows/`](ci-kit/workflows/) ships a
    fail-closed automerge: merges happen only when every required check is green on the
-   exact head commit, and only after a human applies an approval label. Read
+   exact head commit, and only with an approval label, applied by you or, for low-risk
+   PRs, by the optional auto-greenlight companion. Read
    [`AUTOMERGE_GOTCHAS.md`](ci-kit/workflows/AUTOMERGE_GOTCHAS.md) first; the naive
-   version has sixteen non-obvious ways to fail.
+   version has eighteen non-obvious ways to fail.
 
 ## What is in here
 
