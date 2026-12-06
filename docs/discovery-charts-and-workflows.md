@@ -32,14 +32,10 @@ python site/build_discovery.py
 python site/build_discovery.py --check
 ```
 
-To freeze a later edition, first refresh and review the appraisal projection
-against its owning ledgers with `python site/build_priorities.py --write --date
-YYYY-MM-DD`. This regenerates both the JSON projection and its Markdown view,
-preserving the existing editorial method. Run `python site/build_discovery.py --edition-date
-YYYY-MM-DD`, then review the new JSON through a PR. The builder rejects stale
-source hashes and changes to an existing dated edition. It does not scout sources,
-schedule releases. The priority builder rejects unmatched source/appraisal IDs,
-duplicate IDs, malformed rows and unknown claim or appraisal dimensions.
+New editions are frozen in the StaleToast repository, not here. In this checkout
+`build_priorities.py --write` and `build_discovery.py --edition-date` are refused.
+This checkout only checks and builds from the pinned StaleToast export. See
+[ownership](staletoast-separation.md).
 
 The existing Pages workflow publishes main after direct pushes or a successful
 merge-gate run with a current-main PR merged during that run. A skipped merge
