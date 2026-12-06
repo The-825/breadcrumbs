@@ -15,19 +15,19 @@ Source revisions: `origin/main` `70e71d7` (PR #228)
 - Owning record: nothing in flight on main. The launch-week PRs #215 to #228 have all
   landed; the collaborative intelligence rename (#227, D-91) and the README origin and
   scan line (D-92) are part of them.
-- Next action: the closeout batch PR (README link label, this refresh, and the two gate
-  follow-ups listed below) is the only open work. Start from the open PR and issue lists
-  below, and confirm with the maintainer before touching anything not listed.
+- Next action (noted 2026-12-05): the closeout batch (#229 to #231) has merged and #232
+  is an open draft. Start from the open PR and issue lists below, and confirm with the
+  maintainer before touching anything not listed.
 
 ## Current state
 
-- Open PRs at last check: none besides the closeout batch. Open issues: #185 (four
+- Open PRs on 2026-12-05: #232 (draft). Open issues: #185 (four
   preserved documentation drafts), #147 (consumer merge-gate audit) and #39 (docketed,
   scheduled inward discovery).
 - Merge lane: agent PRs on `claude/*` and `codex/*` branches are merged only by the gate
   in `.github/workflows/`. `ship-it` is the one approval label (D-89; `greenlight` stays
-  accepted). A safe agent PR is labeled automatically (D-87), the label is withdrawn when
-  the head moves (#220), and approved PRs are updated when main moves (D-88).
+  accepted). The kit ships automatic labeling (D-87) that this repo does not install; the
+  label is withdrawn when the head moves (#220), and approved PRs update with main (D-88).
 - Pre-push: the CI mirror (#221) and the independent review receipt (#222) block a push
   until a reviewer other than the author records a clean result (D-90, #226).
 - The public term is "collaborative intelligence" (D-91). File paths keep the old
@@ -61,7 +61,7 @@ Source revisions: `origin/main` `70e71d7` (PR #228)
 
 ## Next steps (in order)
 
-1. Land the closeout batch PR, then archive it here.
+1. #232: the full "Also from The 825" block waits for 2026-12-09 (D-92).
 2. Anything outside this repo that read `docs/jarvis-workflow-routing.json` or
    `jarvis_routes` needs the new names (`docs/workflow-routing.json`, `route_ids`).
    A search of the other portfolio repos on 2026-12-01 found no remaining readers in the
