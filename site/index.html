@@ -14,7 +14,8 @@
     <section class="hero compact">
       <div>
         <p class="eyebrow">The free companion</p>
-        <h1>Put the book to work on one real task.</h1>
+        <h1>Continue the project without repeating the brief.</h1>
+        <p>Give each session a job and a common map. A builder resumes a feature, a reviewer checks the change, and you steer both from one conversation. <a href="#portal-example">Try the portal example.</a></p>
         <p class="lede"><em>From Archivist to Architect: A Practitioner's Field Guide to Building Better Information Systems</em>, by Mr. Jovan Smith, explains the architecture and the reasoning. Breadcrumbs is its free companion: checklists, templates, skills, workflow guides and prompts you can copy and adapt. You do not need to buy the book to use anything here.</p>
         <div class="actions"><a class="button" href="start.html">Pick up where you left off</a><a class="button secondary" href="https://the825.co/archivist-to-architect/">About the book</a><a class="button secondary" href="https://the825.co/archivist-to-architect/#companion">The book's companion section</a></div>
         <p>Free, MIT-licensed. No account required. Copy the files into a repository you own.</p>
@@ -23,6 +24,28 @@
         <video controls preload="none" playsinline width="1920" height="1080" poster="media/breadcrumbs-intro-poster.jpg" aria-describedby="clip-caption"><source src="media/breadcrumbs-intro.mp4" type="video/mp4"></video>
         <figcaption id="clip-caption">A 20 second look at what Breadcrumbs holds. No sound.</figcaption>
       </figure>
+    </section>
+
+    <section class="section" aria-labelledby="portal-example">
+      <h2 id="portal-example">One portal, two sessions, one change of direction</h2>
+      <p>Try this fictional exercise with two AI sessions and a shared file. Give one session the builder role and the other the reviewer role. If a session lacks file access, have it identify what it needs. The exercise uses your own tools for file access and coordination.</p>
+      <h3>Give them the same map</h3>
+      <p><a href="portal-progress-note.md" download>Download the one-page progress note</a>. It includes the sample source, both roles, a blank turn record and the pickup check. The outcomes below are criteria to test.</p>
+      <pre>Goal: Visitors can tell which requests need review.
+Roadmap: Clarify the status label, then review the saved change.
+Source: portal.html, the existing status element shown below.
+Current direction: Keep the layout. Clarify the pending label.
+Builder: Edit the existing element. Record the revision and next owner.
+Reviewer: Inspect that revision and record the wording you found.
+Checkpoint: The label reads Pending. The builder goes first.</pre>
+      <p>Save this fictional source as <code>portal.html</code>:</p>
+      <pre><code>&lt;span class="status"&gt;Pending&lt;/span&gt;</code></pre>
+      <h3>Say “Continue” to each session</h3>
+      <p>The builder edits the label and records the revision. The reviewer reads that revision, checks the class and element stayed the same, and reports the actual wording. A reviewer waiting for a saved change identifies the dependency.</p>
+      <h3>Give the coordinator one new instruction</h3>
+      <p>“Use Waiting for review as the exact label. Keep the layout.” Have the coordinator update the map and reopen the review. Give a fresh builder session its role and access to the map, then say “Continue.” Once it saves the edit, tell the reviewer “Continue.”</p>
+      <p>A successful pickup leaves the revised wording in the original file, a review tied to that version, and the next step in the map. Count every time you had to repeat the decision, identify the file again or redirect a session. Those moments show where the map needs work.</p>
+      <p><a href="start.html">Build a handoff for your own project</a></p>
     </section>
 
     <section class="section" aria-labelledby="paths-title">
