@@ -1,4 +1,4 @@
-# Automerge gotchas: sixteen failure modes a naive automerge hits
+# Automerge gotchas: eighteen failure modes a naive automerge hits
 
 `automerge.yml` squash-merges an agent PR only when every required check is green on the PR
 head SHA, fail-closed. It stands in for GitHub's paid auto-merge feature on Free-plan private
@@ -8,8 +8,8 @@ hit in production use of this pattern. Gotchas 1 through 6 are encoded in the sh
 operator label, the extracted decision script, the label-free lanes, and the
 staging-promotion model, documented in
 [docs/staging-promotion.md](../../docs/staging-promotion.md)) and bind any variant that
-grows those parts. Gotchas 13 through 16 are later additions from continued production use and
-bind any variant, first generation included. Read
+grows those parts. Gotchas 13 through 18 are later additions from continued production use and
+bind any variant, first generation included (18 where the gate publishes Pages). Read
 this before adapting the template, and re-read it before "simplifying" it.
 
 The reusable core is a single `requiredChecksGreen(headSha)` gate driven by an explicit
