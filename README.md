@@ -2,6 +2,8 @@
 
 ![breadcrumbs: memory and guardrails for coding agents](assets/banner.svg)
 
+**Continue the project without repeating the brief.** [Try the portal example](https://the-825.github.io/breadcrumbs/#portal-example). Give two sessions different jobs on the same feature, change direction once, and see what a fresh session picks up.
+
 **Use it now:**
 
 1. Copy the [five starting files](#steal-this-start-in-one-afternoon): a handoff, a decisions ledger,
