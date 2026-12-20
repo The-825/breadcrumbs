@@ -27,8 +27,8 @@ with files they can copy.
 
 Cross-repository consumers discover this repo's ownership and transfer boundary in the
 versioned `portfolio_contract` inside `kit.json`. That contract routes reusable public
-patterns and public repository assessment metadata here without making this a private
-or production store.
+patterns, workflow guides and prompts here. Repository assessment intake goes to
+StaleToast, and nothing here is a private or production store.
 
 **Everything here is public and world-readable the moment it lands.** That is the single
 most important fact about this repo, and it drives most of the rules below.

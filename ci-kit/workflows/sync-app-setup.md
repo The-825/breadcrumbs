@@ -48,7 +48,8 @@ its own change under the existing human approval identity rules.
 ## Verify before expanding
 
 Run manually on the selected repository. Confirm the rendered diff changes only
-`greenlight-all.yml` and `greenlight-command.yml`, the author is the intended App,
+`greenlight-all.yml`, `greenlight-command.yml`, `auto-greenlight.yml` and
+`.github/scripts/auto_greenlight.py`, the author is the intended App,
 required CI runs on the opened PR, and no merge or deployment occurs without the
 existing release approval. Run again and confirm the same branch/PR is updated
 without duplicates. Also verify missing credentials fail before any push, and

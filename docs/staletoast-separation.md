@@ -52,9 +52,9 @@ The existing daily 9 AM Pacific scout retains its schedule and coordination
 target. Research/repository ingestion and ranking now run in StaleToast's owning
 checkout and review gate. Workflow and prompt proposals remain under Breadcrumbs'
 review boundary. Deduplicate against StaleToast's uncapped ledgers, aliases,
-dated intake receipts and retained pool. Target one to two research articles and
-one to two repositories per day at defensible evidence depth; document shortfalls
-instead of filling quotas. Unselected leads remain in the pool.
+dated intake receipts and retained pool. StaleToast's README and intake policy
+set the daily limits. Zero is valid; document shortfalls instead of filling
+quotas. Unselected leads remain in the pool.
 
 Source discovery, editorial ranking, synthetic rehearsal, measured runtime use
 and adoption remain separate. Public and synthetic data only. No private records
