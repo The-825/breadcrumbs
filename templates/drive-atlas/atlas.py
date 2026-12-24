@@ -274,7 +274,7 @@ def show_route(atlas, query, limit=3):
 def page(atlas):
     """The map as a plain page. Some chat assistants read a Google Doc but not a JSON file."""
     out = [f"# Atlas: {atlas['area']}", "",
-           f"Made from atlas.json, updated {atlas['updated']}. Change the JSON, then replace this page.", "",
+           f"Made from atlas.json, updated {atlas['updated']}. Change the JSON ({atlas['source_of_truth']}), then replace this page.", "",
            f"Home: {atlas['home']}", f"Purpose: {atlas['purpose']}",
            f"Facts record: {atlas['facts_record']}", f"Agent log: {atlas['agent_log']}"]
     if atlas.get("read_first"):
@@ -293,6 +293,9 @@ def page(atlas):
                 f"- Decided by {topic['owner']}. Last checked {topic['as_of']}. Refresh: {topic['refresh']}."]
     out += ["", "## Places to look", ""]
     out += [f"- {hub['name']}: {hub['link']} ({hub['owner']}, last checked {hub['as_of']})" for _, hub in entries(atlas, "hubs")]
+    areas = atlas.get("other_areas")
+    if areas:
+        out += ["", "## Other areas, each with its own Atlas", ""] + [f"- {name}: {link}" for name, link in areas.items()]
     return "\n".join(out)
 
 
@@ -472,10 +475,9 @@ def selftest():
     expect("a second source edited later is flagged",
            "second: source changed" in " ".join(check_sources(atlas, {second: "2026-01-19"}, zone)[0]))
     text = page(atlas)
-    expect("the page carries every link an agent needs",
-           all(t["primary"]["link"] in text and f"{t['second']['link']} (opens with: {t['second']['opens_with']})" in text
-               for _, t in entries(atlas, "topics"))
-           and all(h["link"] in text for _, h in entries(atlas, "hubs")))
+    expect("the page carries every link in the atlas", all(link in text for link in strings(atlas) if is_link(link)))
+    expect("the page says how to open every source",
+           all(part["opens_with"] in text for _, t in entries(atlas, "topics") for part in (t["primary"], t["second"])))
     # 02:00 UTC on the 16th is still the 15th in New York, the day the hub was checked.
     expect("UTC times are read as local dates",
            check_sources(atlas, {hub["link"]: "2026-01-16T02:00:00.000Z"}, zone)[0] == [])
