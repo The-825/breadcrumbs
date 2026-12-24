@@ -201,7 +201,7 @@ def check_sources(atlas, modified, zone):
     if not isinstance(modified, dict):
         return ["sources must be a JSON object of link to modified time"], []
     times = {file_key(link): value for link, value in modified.items()}
-    found, unchecked = [], []
+    found, unchecked, compared = [], [], 0
     for key in ("hubs", "topics"):
         for label, entry in entries(atlas, key):
             if not isinstance(entry, dict) or str(entry.get("refresh", "")).lower() in LIVE:
@@ -214,11 +214,14 @@ def check_sources(atlas, modified, zone):
                 if not is_link(link) or file_key(link) not in times:
                     unchecked.append(name)
                     continue
+                compared += 1
                 changed = source_date(times[file_key(link)], zone)
                 if not changed:
                     found.append(f"{name}: the source's modified time is not a date or time")
                 elif stamp and changed > stamp:
                     found.append(f"{name}: source changed {changed}, after it was last checked {stamp}; reread it")
+    if unchecked and not compared:
+        found.append("the sources file names no source this check compares, so nothing was compared")
     return found, unchecked
 
 
@@ -414,9 +417,6 @@ def run_check(args):
                 raise Unreadable(f"--zone: {error}") from error
             more, unchecked = check_sources(atlas, load_json(args.sources), zone)
             found += more
-            known = {file_key(text) for text in strings(atlas) if is_link(text)}
-            if unchecked and not any(file_key(link) in known for link in load_json(args.sources)):
-                found.append("the sources file names no link from this atlas, so no source was compared")
         if args.drive_copy and load_json(args.drive_copy) != atlas:
             found.append("the repo copy and the Drive copy differ; Drive is the source of truth, so recopy it")
         if args.forbid:
@@ -479,6 +479,8 @@ def selftest():
     # 02:00 UTC on the 16th is still the 15th in New York, the day the hub was checked.
     expect("UTC times are read as local dates",
            check_sources(atlas, {hub["link"]: "2026-01-16T02:00:00.000Z"}, zone)[0] == [])
+    expect("an export with no compared source is not clean",
+           "nothing was compared" in " ".join(check_sources(atlas, {atlas["agent_log"]: "2026-01-01"}, zone)[0]))
     expect("entries nobody looked up are listed", len(check_sources(atlas, {}, zone)[1]) > 0)
 
     terms = [(1, "payroll"), (2, "nothing here")]
