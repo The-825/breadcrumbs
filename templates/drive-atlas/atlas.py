@@ -52,6 +52,7 @@ FACT_STATUS = ("Confirmed", "Single source", "Conflict")
 LOG_COLUMNS = ("When", "Goal", "Agent", "Type", "What happened", "Evidence", "Next owner", "Next step", "Status")
 LOG_STATUS = ("open", "blocked", "done")
 LINK = re.compile(r"https://\S+")
+DRIVE_FILE = re.compile(r"https://(?:docs|drive)\.google\.com/(?:\S*?/(?:d|folders)/|\S*?[?&]id=)([\w-]+)")
 STOP = set("a an and are at do does for from has have how i in is it my of on or our the to was we what when "
            "where which who why with".split())
 
@@ -64,8 +65,16 @@ def is_link(value):
     return isinstance(value, str) and LINK.fullmatch(value) is not None
 
 
+def file_key(link):
+    """One key per file: Drive gives the same document an edit link, a sharing link and an open?id= link."""
+    if not is_link(link):
+        return None
+    found = DRIVE_FILE.match(link)
+    return found.group(1) if found else link.split("#")[0].rstrip("/")
+
+
 def same_link(one, other):
-    return is_link(one) and is_link(other) and one.rstrip("/") == other.rstrip("/")
+    return is_link(one) and file_key(one) == file_key(other)
 
 
 def filled(value):
@@ -191,6 +200,7 @@ def check_sources(atlas, modified, zone):
     """Entries whose source changed after someone last checked the summary, and entries nobody looked up."""
     if not isinstance(modified, dict):
         return ["sources must be a JSON object of link to modified time"], []
+    times = {file_key(link): value for link, value in modified.items()}
     found, unchecked = [], []
     for key in ("hubs", "topics"):
         for label, entry in entries(atlas, key):
@@ -201,10 +211,10 @@ def check_sources(atlas, modified, zone):
             sources = {f"{label} {part}": entry.get(part) for part in ("primary", "second")} if key == "topics" else {label: entry}
             for name, source in sources.items():
                 link = source.get("link") if isinstance(source, dict) else None
-                if not isinstance(link, str) or link not in modified:
+                if not is_link(link) or file_key(link) not in times:
                     unchecked.append(name)
                     continue
-                changed = source_date(modified[link], zone)
+                changed = source_date(times[file_key(link)], zone)
                 if not changed:
                     found.append(f"{name}: the source's modified time is not a date or time")
                 elif stamp and changed > stamp:
@@ -404,7 +414,8 @@ def run_check(args):
                 raise Unreadable(f"--zone: {error}") from error
             more, unchecked = check_sources(atlas, load_json(args.sources), zone)
             found += more
-            if unchecked and not any(link in json.dumps(atlas) for link in load_json(args.sources)):
+            known = {file_key(text) for text in strings(atlas) if is_link(text)}
+            if unchecked and not any(file_key(link) in known for link in load_json(args.sources)):
                 found.append("the sources file names no link from this atlas, so no source was compared")
         if args.drive_copy and load_json(args.drive_copy) != atlas:
             found.append("the repo copy and the Drive copy differ; Drive is the source of truth, so recopy it")
@@ -490,6 +501,11 @@ def selftest():
     expect("an old fact is flagged", "days ago" in " ".join(check_facts(facts, date(2026, 6, 1))[0]))
     slash = dict(facts[0][1], **{"Second source": facts[0][1]["Source link"] + "/"})
     expect("a trailing slash is not a second source", "different source" in " ".join(check_facts([(2, slash)], today)[0]))
+    drive = "https://docs.google.com/document/d/abc_1-2/edit"
+    expect("one Drive file under several links is one source", all(same_link(drive, other) for other in (
+        drive + "?usp=sharing", drive + "#heading=h.1", "https://docs.google.com/document/u/0/d/abc_1-2/view",
+        "https://drive.google.com/open?id=abc_1-2", "https://drive.google.com/file/d/abc_1-2/view")))
+    expect("two Drive files are two sources", not same_link(drive, drive.replace("abc", "xyz")))
     bare = json.loads(json.dumps(atlas))
     del bare["read_first"]
     expect("read_first is optional everywhere", check_atlas(bare, today) == [] and "## Read first" not in page(bare))
