@@ -248,8 +248,9 @@ def show_route(atlas, query, limit=3):
             primary, second = entry.get("primary") or {}, entry.get("second") or {}
             print(f"{entry.get('name')}: {entry.get('question')}")
             print(f"  read first:  {primary.get('link')}  ({primary.get('read_depth')})")
-            print(f"  then check:  {second.get('link')}")
             print(f"  opens with:  {primary.get('opens_with')}")
+            print(f"  then check:  {second.get('link')}")
+            print(f"  opens with:  {second.get('opens_with')}")
         else:
             print(f"{entry.get('name')} (a place to look, not an answer)")
             print(f"  open:        {entry.get('link')}")
@@ -275,7 +276,7 @@ def page(atlas):
         out += ["", f"### {topic['question']}", "",
                 f"- Read first: {primary['link']} ({primary['read_depth']})",
                 f"- Opens with: {primary['opens_with']}",
-                f"- Then check: {second['link']}",
+                f"- Then check: {second['link']} (opens with: {second['opens_with']})",
                 f"- Decided by {topic['owner']}. Last checked {topic['as_of']}. Refresh: {topic['refresh']}."]
     out += ["", "## Places to look", ""]
     out += [f"- {hub['name']}: {hub['link']} ({hub['owner']}, last checked {hub['as_of']})" for _, hub in entries(atlas, "hubs")]
@@ -461,7 +462,8 @@ def selftest():
            "second: source changed" in " ".join(check_sources(atlas, {second: "2026-01-19"}, zone)[0]))
     text = page(atlas)
     expect("the page carries every link an agent needs",
-           all(t["primary"]["link"] in text and t["second"]["link"] in text for _, t in entries(atlas, "topics"))
+           all(t["primary"]["link"] in text and f"{t['second']['link']} (opens with: {t['second']['opens_with']})" in text
+               for _, t in entries(atlas, "topics"))
            and all(h["link"] in text for _, h in entries(atlas, "hubs")))
     # 02:00 UTC on the 16th is still the 15th in New York, the day the hub was checked.
     expect("UTC times are read as local dates",
