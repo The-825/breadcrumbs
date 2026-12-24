@@ -29,9 +29,37 @@ I built it by studying the top-ranked repos and research and keeping what held u
 running agent sessions against a production system at UCR, where I develop and run data
 systems for the University Honors Program.
 
+## Any agent, one shared memory
+
+Every AI vendor keeps its own memory, so you end up carrying the story from one assistant to the next. Put the shared memory in a place you own that they can all open. Here that is Google Drive, because most chat assistants can already connect to it. GitHub keeps the code.
+
+Use Claude, ChatGPT, Grok or Gemini in its own app. Each one starts from the same Home page, reads the same sources, and picks up where the last one stopped. An app that can read your Drive but not write to it hands you its log row to paste.
+
+```mermaid
+flowchart LR
+    Chat["Any assistant, in its own app"] --> H["Home<br/>purpose, priorities"]
+    subgraph D["Google Drive"]
+        H --> A["Atlas<br/>which source answers which question"]
+        A --> L["Libraries"]
+        A --> F["Facts record"]
+        A --> G["Agent log<br/>who did what, who is next"]
+    end
+    Chat -- "one row when it stops" --> G
+    A -- "copy" --> R["GitHub: code"]
+    R -- "pull request link" --> G
+```
+
+| Start here | What you get |
+|---|---|
+| [Drive at the center](docs/drive-at-the-center.md) | The six paths agents take to find, record and hand over work, and how each product connects |
+| [Drive Atlas starter](templates/drive-atlas/README.md) | A Home page, the Atlas, a facts record and an agent log to copy, plus a checker that finds stale entries and tells an agent where to look |
+| [The working models](docs/working-models.md) | Twelve rules for what agents do inside it: decision, judgment, risk, trust, learning and more, each with an everyday example |
+
+The checker ships and runs offline. Connecting an agent to your Drive happens in that agent's own settings, and copying the Atlas into a repo is a step you do by hand or schedule yourself.
+
 ## Six practices worth copying
 
-New here? Start with the [five files](#steal-this-start-in-one-afternoon). These are what to add next, by the problem you have. Each one stands alone.
+New to the kit? Start with the [five files](#steal-this-start-in-one-afternoon). These are what to add next, by the problem you have. Each one stands alone.
 
 | When this keeps happening | Do this | Start here | What ships |
 |---|---|---|---|
@@ -220,7 +248,7 @@ about which half is proven. Do these in order and stop when you have had enough 
 
 | Directory | What it gives you |
 |---|---|
-| [`templates/`](templates/) | Copy-and-adapt working files: rules file, session handoff, decision and authority ledgers, incident and ADR templates, slash commands, hooks, a test-harness skeleton, the memory desk, and [workflow worksheets](templates/workflow-worksheets/README.md) for task outcomes and validation, capacity, small changes, and maintenance handoffs |
+| [`templates/`](templates/) | Copy-and-adapt working files: rules file, session handoff, decision and authority ledgers, incident and ADR templates, slash commands, hooks, a test-harness skeleton, the memory desk, the [Drive Atlas starter](templates/drive-atlas/README.md), and [workflow worksheets](templates/workflow-worksheets/README.md) for task outcomes and validation, capacity, small changes, and maintenance handoffs |
 | [`ci-kit/`](ci-kit/) | The runnable part: lint guards that ship with fixtures proving they bite, a migration runner with policy checks, a preflight that catches branch collisions before you push, and the fail-closed merge gate |
 | [`skills/`](skills/) | Paste-able rule sets for your own rules file |
 | [`checklists/`](checklists/) | Two-minute operational checklists |

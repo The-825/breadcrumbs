@@ -1,0 +1,6 @@
+When,Goal,Agent,Type,What happened,Evidence,Next owner,Next step,Status
+2026-01-14 09:10,Send January overdue reminders,Claude,contribution,Read the whole Open loans tab and listed four overdue tools,https://drive.example.com/tool-library/overdue-list,Codex,Check the list against the return desk notes,open
+2026-01-14 11:30,Send January overdue reminders,Codex,revision,The ladder came back on January 13. Three tools are overdue and the loan sheet was one day behind,https://drive.example.com/tool-library/return-desk-notes,Priya,Approve the three reminder drafts,open
+2026-01-14 13:05,Show late fees in the booking app,Claude,blocker,The policy says $2 a day and the app shows $1,https://github.com/example/tool-library-booking/issues/12,Priya,Say which number is right,blocked
+2026-01-14 16:40,Show late fees in the booking app,Priya,decision,The policy is right: $2 a day,https://drive.example.com/tool-library/board-minutes-january,Codex,Fix the app and open a pull request,open
+2026-01-15 10:20,Send January overdue reminders,Priya,decision,Approved and sent the three reminders,https://drive.example.com/tool-library/sent-reminders-january,,,done

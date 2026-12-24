@@ -1,0 +1,99 @@
+{
+  "schema": "drive-atlas/v1",
+  "area": "tool library",
+  "updated": "2026-01-15",
+  "source_of_truth": "https://drive.example.com/tool-library/atlas-json",
+  "home": "https://drive.example.com/tool-library/home",
+  "purpose": "https://drive.example.com/tool-library/purpose",
+  "facts_record": "https://drive.example.com/tool-library/facts-record",
+  "agent_log": "https://drive.example.com/tool-library/agent-log",
+  "other_areas": {
+    "household": "https://drive.example.com/household/atlas-json"
+  },
+  "read_first": [
+    "Match your task to a topic first, then to a hub.",
+    "Read a topic's primary source to its read_depth, then check the second source before you say where something stands.",
+    "Link the primary source in your answer.",
+    "Check live before anything is sent, paid, published or deleted."
+  ],
+  "kept_out": "Member addresses, payment details and anything from the household area.",
+  "hubs": [
+    {
+      "name": "Home",
+      "link": "https://drive.example.com/tool-library/home",
+      "keywords": ["index", "folders", "where"],
+      "owner": "Priya",
+      "as_of": "2026-01-15",
+      "refresh": "monthly"
+    },
+    {
+      "name": "Repair guides",
+      "link": "https://drive.example.com/tool-library/repair-guides",
+      "keywords": ["repair", "fix", "maintenance", "blade", "manual"],
+      "owner": "Sam",
+      "as_of": "2026-01-12",
+      "refresh": "monthly"
+    },
+    {
+      "name": "Booking app code",
+      "link": "https://github.com/example/tool-library-booking",
+      "keywords": ["app", "code", "booking", "bug", "website"],
+      "owner": "Sam",
+      "as_of": "2026-01-10",
+      "refresh": "live"
+    }
+  ],
+  "topics": [
+    {
+      "name": "Purpose and priorities",
+      "question": "What is the tool library for, and what comes first this season?",
+      "keywords": ["purpose", "vision", "priority", "goal", "plan"],
+      "primary": {
+        "link": "https://drive.example.com/tool-library/purpose",
+        "opens_with": "Google Docs, the tool library account",
+        "read_depth": "The whole page, it is one page on purpose"
+      },
+      "second": {
+        "link": "https://drive.example.com/tool-library/board-minutes-january",
+        "opens_with": "Google Docs, the tool library account"
+      },
+      "owner": "Priya",
+      "as_of": "2026-01-14",
+      "refresh": "each season"
+    },
+    {
+      "name": "Current loans",
+      "question": "Which tools are out right now, and who has them?",
+      "keywords": ["loan", "borrowed", "out", "overdue", "ladder", "drill"],
+      "primary": {
+        "link": "https://drive.example.com/tool-library/loan-sheet",
+        "opens_with": "Google Sheets, the tool library account",
+        "read_depth": "The whole Open loans tab, not a search result"
+      },
+      "second": {
+        "link": "https://drive.example.com/tool-library/return-desk-notes",
+        "opens_with": "Google Docs, the tool library account"
+      },
+      "owner": "Priya",
+      "as_of": "2026-01-15",
+      "refresh": "live"
+    },
+    {
+      "name": "Late fee policy",
+      "question": "What do we charge when a tool comes back late?",
+      "keywords": ["fee", "late", "charge", "policy", "price"],
+      "primary": {
+        "link": "https://drive.example.com/tool-library/member-policy",
+        "opens_with": "Google Docs, the tool library account",
+        "read_depth": "The Fees section and the dated change log at the end"
+      },
+      "second": {
+        "link": "https://drive.example.com/tool-library/board-minutes-january",
+        "opens_with": "Google Docs, the tool library account"
+      },
+      "owner": "Priya",
+      "as_of": "2026-01-14",
+      "refresh": "when the board changes it"
+    }
+  ]
+}

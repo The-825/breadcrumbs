@@ -15,7 +15,7 @@ each file is currently carrying.
 |---|---|---:|---|
 | `CLAUDE.md` | kernel | 220 | Binding rules plus the repo map. Reference detail routes to docs/. |
 | `SESSION_STATE.md` | handoff | 90 | Rolling handoff; refreshed on checkpoint, never accumulated. |
-| `llms.txt` | router | 144 | The agent-facing map. Route by problem, one line per destination. Raised from 130 to route the memory desk, the single-file templates, and the intake example, which had no route. Raised from 140 to route the second-family review, `/verify-change`, the principles pages and the system rubric. |
+| `llms.txt` | router | 149 | The agent-facing map. Route by problem, one line per destination. Raised from 130 to route the memory desk, the single-file templates, and the intake example, which had no route. Raised from 140 to route the second-family review, `/verify-change`, the principles pages and the system rubric. Raised from 144 to route the Drive Atlas starter, its guide and the working models. |
 
 Not budgeted, deliberately: `README.md` (a reader lands on it by choice, it is
 not attached to every session) and `kit.json` (machine inventory, read by tools
