@@ -826,3 +826,8 @@ Source: Maintainer decision-card answer of 2026-12-03.
 Ruling: The README names six practices up front: run and try to break the change, review by a second model family, a dated handoff, product and security principles, scheduled agents, and a scored rubric. Each row says what ships and what is only a pattern. The kit gains `docs/second-family-review.md`, `/verify-change`, and templates for product principles, security principles and a system rubric.
 Why: The strongest pieces were spread across the kit, and four of the six had a gap a reader would hit on the first visit.
 Source: Maintainer direction of 2026-12-24.
+
+## D-94 · 2026-12-24 · Drive is the shared center, GitHub holds the code
+Ruling: The README leads with one shared memory that any AI assistant can open from its own app: a Home page, an Atlas, a facts record and an agent log in Google Drive, with code in GitHub. The kit gains `templates/drive-atlas/` with an offline checker, `docs/drive-at-the-center.md` for the real connections and handoff paths, and `docs/working-models.md` for the twelve models. Examples are invented and come from everyday settings.
+Why: The system has to work with any agent, and chat assistants usually connect to Drive, not to a repository. The first showcase taught review habits and left that out.
+Source: Maintainer direction of 2026-12-24.

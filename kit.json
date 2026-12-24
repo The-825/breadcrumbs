@@ -86,6 +86,16 @@
   },
   "verify_all": "Run every selftest below; each is offline, stdlib-only, and exits nonzero on failure. `python3 ci-kit/kit_manifest_check.py --run-selftests` runs the whole set under the interpreter you invoke it with. CI runs the same set on Python 3.11 and again on 3.9 (.github/workflows/ci.yml).",
   "problems": {
+    "each AI assistant keeps its own memory and I carry the story between them": [
+      "templates/drive-atlas",
+      "docs/drive-at-the-center.md"
+    ],
+    "agents answer from the wrong file in a shared drive": [
+      "templates/drive-atlas"
+    ],
+    "I need rules for when agents act, ask, stop and learn": [
+      "docs/working-models.md"
+    ],
     "an agent says done and it is not": [
       "templates/commands/verify-change.md",
       "templates/commands/adversarial-verify.md"
@@ -618,6 +628,13 @@
       "what": "The one-door memory kit: a flat fact index queried by a small CLI, a raw-capture journal, a gardener contract, and hooks that push rows at session start, prompt submit, and file edit.",
       "assumes": "A git repo, a POSIX shell, Python 3.9+ stdlib; hooks target Claude Code's settings.json contract; the gardener workflow template assumes GitHub Actions.",
       "selftest": "python3 templates/memory-desk/tests/test_mem.py"
+    },
+    {
+      "path": "templates/drive-atlas",
+      "kind": "template-suite",
+      "what": "A Drive-centered shared memory for any AI assistant: a Home page template, an Atlas that names the source settling each question, a facts record, an agent log, and a checker that finds stale entries, routes a task and prints the map as a readable page.",
+      "assumes": "Google Drive or another shared drive with links; Python 3.9+ stdlib for the checker. No Drive connection ships: it reads exported files and makes no network calls. The examples are invented.",
+      "selftest": "python3 templates/drive-atlas/atlas.py --selftest"
     },
     {
       "path": "templates/intake-follow-up",

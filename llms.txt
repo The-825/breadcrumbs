@@ -28,6 +28,11 @@ are separate evidence classes.
 
 ## Memory that survives the session
 
+- [templates/drive-atlas/](templates/drive-atlas/): shared memory for any AI
+  assistant, kept in Google Drive: Home, Atlas, facts record, agent log, checker.
+- [docs/drive-at-the-center.md](docs/drive-at-the-center.md): how each product
+  connects to it and how agents hand work over; the connections do not ship.
+- [docs/working-models.md](docs/working-models.md): decision, judgment, risk, trust, learning and seven more rules.
 - [docs/cue-placement-ladder.md](docs/cue-placement-ladder.md): the rule is
   written down and still gets missed. Which of five rungs it belongs on, and
   what has to happen before it earns a promotion.
