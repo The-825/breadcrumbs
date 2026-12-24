@@ -831,3 +831,8 @@ Source: Maintainer direction of 2026-12-24.
 Ruling: The README leads with one shared memory that any AI assistant can open from its own app: a Home page, an Atlas, a facts record and an agent log in Google Drive, with code in GitHub. The kit gains `templates/drive-atlas/` with an offline checker, `docs/drive-at-the-center.md` for the real connections and handoff paths, and `docs/working-models.md` for the twelve models. Examples are invented and come from everyday settings.
 Why: The system has to work with any agent, and chat assistants usually connect to Drive, not to a repository. The first showcase taught review habits and left that out.
 Source: Maintainer direction of 2026-12-24.
+
+## D-95 · 2026-12-24 · The Home template has five parts
+Ruling: `templates/drive-atlas/HOME_TEMPLATE.md` runs in this order: the purpose, one table of everything under Home, how agents connect, the working models, and a few rules. The connection table keeps "seen working" apart from "not checked", and ships with every row unchecked.
+Why: A page that only lists folders tells an agent where files are, not how to reach them, how to hand work over or how to decide.
+Source: Maintainer direction of 2026-12-24.

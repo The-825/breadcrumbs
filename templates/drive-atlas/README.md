@@ -12,7 +12,7 @@ Why it is shaped this way, and how each agent connects: [Drive at the center](..
 
 | File | Lives in | What it is |
 |---|---|---|
-| [HOME_TEMPLATE.md](HOME_TEMPLATE.md) | Drive, as a Doc | The one way in. Everything else hangs under it |
+| [HOME_TEMPLATE.md](HOME_TEMPLATE.md) | Drive, as a Doc | The one way in: purpose, a map of everything under it, how agents connect, the working models and a few rules |
 | [atlas.example.json](atlas.example.json) | Drive, with a copy in your repo and a readable page beside it | The map agents read: places to look, and questions with the source that settles each |
 | [facts.example.csv](facts.example.csv) | Drive, as a Sheet | Facts with source, date, owner and whether a second source agrees |
 | [agent-log.example.csv](agent-log.example.csv) | Drive, as a Sheet | One row per contribution, with who acts next |
@@ -34,7 +34,7 @@ Home                     the only page called Home or Start here
 
 ## Set it up
 
-1. **Write Home and Purpose.** One screen each. If you cannot say what comes first, an agent cannot either.
+1. **Write Home and Purpose.** Keep Purpose to one page, and Home short enough to read in one sitting. If you already have an index people link to, turn that into Home so its link keeps working. If you cannot say what comes first, an agent cannot either.
 2. **List five questions you get asked most.** For each, name the one file that settles it, how much of it to read, and a second place to check. Those are your first topics.
 3. **Add hubs** for the places people look when no topic fits: a library, a repo, a guide.
 4. **Import the two CSV files as Sheets.** Delete the example rows and keep the column names.
