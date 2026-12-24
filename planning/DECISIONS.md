@@ -821,3 +821,8 @@ Source: Maintainer direction of 2026-12-03.
 Ruling: The README gets one origin sentence (built by studying top-ranked repos and research, run against a production system at UCR, credited per D-86 with no data or specifics) and one plain line to the free Trust Plane repo scan at `trust.the825.co/scan`. This moves the earlier, unrecorded call (2026-11-28) to hold any Trust Plane line until after launch up to before the 2026-12-08 launch. The full "Also from The 825" block still waits for 2026-12-09.
 Why: The scan is free and needs no sign-in, so a single line gives launch-day visitors a next step without leading with the paid plan.
 Source: Maintainer decision-card answer of 2026-12-03.
+
+## D-93 · 2026-12-24 · The README leads with six practices worth copying
+Ruling: The README names six practices up front: run and try to break the change, review by a second model family, a dated handoff, product and security principles, scheduled agents, and a scored rubric. Each row says what ships and what is only a pattern. The kit gains `docs/second-family-review.md`, `/verify-change`, and templates for product principles, security principles and a system rubric.
+Why: The strongest pieces were spread across the kit, and four of the six had a gap a reader would hit on the first visit.
+Source: Maintainer direction of 2026-12-24.

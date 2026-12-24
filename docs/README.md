@@ -43,6 +43,7 @@ the piece.
 | [decision-capture.md](decision-capture.md) | Why rulings get written down the same turn they land, not at end of session. |
 | [four-founding-docs.md](four-founding-docs.md) | The four files a disciplined repo is born with: rules, build order, parity, decisions. |
 | [model-playbook.md](model-playbook.md) | Match the task to the model tier without losing accuracy: boot protocol, guardrails, counter-rules. |
+| [second-family-review.md](second-family-review.md) | The agent that builds a change never approves it: a reviewer from another model family reads the exact commit, and the merge waits. Says which parts ship here and how to test whether it is worth the cost. |
 | [multi-agent-hygiene.md](multi-agent-hygiene.md) | Several agents in one repo without trampling: worktrees, disjoint file sets, pre-assigned numbers. |
 | [self-audit-atlas-rubric-2026-08-12.md](self-audit-atlas-rubric-2026-08-12.md) | This repo's two memory kits scored against an external rubric (the Agent Memory Atlas), pinned to a commit. A dated record, including the gaps it found in its own kits; read the ledger for what closed since. |
 | [rules-spine.md](rules-spine.md) | The long-form guide to writing a binding CLAUDE.md, the file every other doc defers to. |
