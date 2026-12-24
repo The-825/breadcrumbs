@@ -29,6 +29,19 @@ I built it by studying the top-ranked repos and research and keeping what held u
 running agent sessions against a production system at UCR, where I develop and run data
 systems for the University Honors Program.
 
+## Six practices to copy first
+
+If you only have time to look at a few files, look at these. Each one stands alone.
+
+| When this keeps happening | Do this | Start here | What ships |
+|---|---|---|---|
+| "Done" turns out not to be done | Run the change, try to break it, report what ran | [`/verify-change`](templates/commands/verify-change.md) | A command to copy |
+| The author's review misses the author's mistake | Have a different model family review the exact commit | [Second-family review](docs/second-family-review.md) | The independent review gate runs; the family check is a pattern |
+| The next session starts from a stale handoff | Pass work on in one dated packet that names what to re-check | [Handoff packet](templates/HANDOFF_PACKET_TEMPLATE.md) | A template, plus a [checkpoint tool](templates/ledger-tools/shared_work_checkpoint.py) that rejects a stale plan revision |
+| Agents guess what matters, or refuse harmless steps | Write one page on the product and one on what you protect | [Product](templates/PRODUCT_TEMPLATE.md) and [security](templates/SECURITY_PRINCIPLES_TEMPLATE.md) principles | Two templates |
+| Chores wait for someone to remember them | Give a scheduled agent a closed list of files it may change | [Unattended agent contract](playbook/unattended-agent-contract.md) | A contract and a [prompt template](templates/standing-agents/routine-prompt.template.md); you supply the scheduler |
+| You cannot tell whether your setup is improving | Score it, and cap any area with an unanswered criticism | [System rubric](templates/SYSTEM_RUBRIC_TEMPLATE.md) | A template |
+
 ## Why a bigger memory is not the fix
 
 Agents used to forget everything between sessions, and the answer has mostly been bigger

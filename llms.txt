@@ -86,6 +86,10 @@ are separate evidence classes.
 
 ## Rules to paste into your own rules file
 
+- [docs/second-family-review.md](docs/second-family-review.md): another model family reviews the exact commit; the family check is pattern-only.
+- [templates/commands/verify-change.md](templates/commands/verify-change.md): run the change, try to break it, report what ran.
+- [templates/PRODUCT_TEMPLATE.md](templates/PRODUCT_TEMPLATE.md), [templates/SECURITY_PRINCIPLES_TEMPLATE.md](templates/SECURITY_PRINCIPLES_TEMPLATE.md): what to favor, what to protect.
+- [templates/SYSTEM_RUBRIC_TEMPLATE.md](templates/SYSTEM_RUBRIC_TEMPLATE.md): score your own agent setup; unanswered criticism caps the score.
 - [skills/](skills/): session efficiency, data truth, flag lifecycle,
   regression layering, reuse-first, delivery protocol, and more; each opens
   with the failure it prevents.

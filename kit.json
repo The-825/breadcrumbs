@@ -86,6 +86,21 @@
   },
   "verify_all": "Run every selftest below; each is offline, stdlib-only, and exits nonzero on failure. `python3 ci-kit/kit_manifest_check.py --run-selftests` runs the whole set under the interpreter you invoke it with. CI runs the same set on Python 3.11 and again on 3.9 (.github/workflows/ci.yml).",
   "problems": {
+    "an agent says done and it is not": [
+      "templates/commands/verify-change.md",
+      "templates/commands/adversarial-verify.md"
+    ],
+    "the same model writes and approves its own change": [
+      "docs/second-family-review.md",
+      "ci-kit/prepush/review_gate.py"
+    ],
+    "agents guess what matters or refuse harmless steps": [
+      "templates/PRODUCT_TEMPLATE.md",
+      "templates/SECURITY_PRINCIPLES_TEMPLATE.md"
+    ],
+    "I cannot tell whether my agent setup is improving": [
+      "templates/SYSTEM_RUBRIC_TEMPLATE.md"
+    ],
     "my agent forgets everything between sessions": [
       "templates/CLAUDE_TEMPLATE.md",
       "templates/CONCLUSIONS_TEMPLATE.md",
@@ -511,6 +526,27 @@
       "kind": "example",
       "what": "Ready-to-copy starter conclusions store with example rows to delete.",
       "assumes": "JSONL; pairs with templates/CONCLUSIONS_TEMPLATE.md. Every row is a labeled example.",
+      "selftest": null
+    },
+    {
+      "path": "templates/PRODUCT_TEMPLATE.md",
+      "kind": "template",
+      "what": "One page of product principles: who it is for, what wins when two good things conflict, what good looks like, and what an agent must ask about first.",
+      "assumes": "Markdown, filled by hand. Template only, no tooling ships with it; the filled example is fictional.",
+      "selftest": null
+    },
+    {
+      "path": "templates/SECURITY_PRINCIPLES_TEMPLATE.md",
+      "kind": "template",
+      "what": "One page of security principles: what is protected and from whom, what is fine without asking, what needs a yes, what is never allowed, and accepted risks. Separate from a vulnerability-reporting SECURITY.md.",
+      "assumes": "Markdown, filled by hand. Template only, no tooling ships with it; the filled example is fictional.",
+      "selftest": null
+    },
+    {
+      "path": "templates/SYSTEM_RUBRIC_TEMPLATE.md",
+      "kind": "template",
+      "what": "Self-scoring rubric for an agent setup: points for what runs, caps for unanswered criticism, and a linked receipt for every score change.",
+      "assumes": "Markdown, filled by hand. Template only, no tooling ships with it; the filled example is fictional.",
       "selftest": null
     },
     {
