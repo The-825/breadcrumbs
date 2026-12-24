@@ -83,13 +83,11 @@ are separate evidence classes.
   branch collision before you push; SKIPPED is never PASSED.
 - [ci-kit/prepush/](ci-kit/prepush/README.md): run the repo's own pull_request CI
   steps locally before you push, plus a second reviewer's receipt (rules block included).
+- [docs/second-family-review.md](docs/second-family-review.md): another model family reviews the exact commit; the family check is pattern-only.
+- [templates/commands/verify-change.md](templates/commands/verify-change.md): run the change, try to break it, report what ran.
 
 ## Rules to paste into your own rules file
 
-- [docs/second-family-review.md](docs/second-family-review.md): another model family reviews the exact commit; the family check is pattern-only.
-- [templates/commands/verify-change.md](templates/commands/verify-change.md): run the change, try to break it, report what ran.
-- [templates/PRODUCT_TEMPLATE.md](templates/PRODUCT_TEMPLATE.md), [templates/SECURITY_PRINCIPLES_TEMPLATE.md](templates/SECURITY_PRINCIPLES_TEMPLATE.md): what to favor, what to protect.
-- [templates/SYSTEM_RUBRIC_TEMPLATE.md](templates/SYSTEM_RUBRIC_TEMPLATE.md): score your own agent setup; unanswered criticism caps the score.
 - [skills/](skills/): session efficiency, data truth, flag lifecycle,
   regression layering, reuse-first, delivery protocol, and more; each opens
   with the failure it prevents.
@@ -132,6 +130,8 @@ are separate evidence classes.
   retro, checkpoint, promote, model-check) for harnesses that support them.
 - [templates/hooks/](templates/hooks/): harness hooks (pre-compact save,
   PII screen, batch cadence).
+- [templates/PRODUCT_TEMPLATE.md](templates/PRODUCT_TEMPLATE.md), [templates/SECURITY_PRINCIPLES_TEMPLATE.md](templates/SECURITY_PRINCIPLES_TEMPLATE.md): what to favor, what to protect.
+- [templates/SYSTEM_RUBRIC_TEMPLATE.md](templates/SYSTEM_RUBRIC_TEMPLATE.md): score your own agent setup; unanswered criticism caps the score.
 - [templates/README.md](templates/README.md): the single-file templates (ADR,
   incident, blueprint, parity, flake ledger, authority ledger, and more).
 - [templates/concept-lineage/](templates/concept-lineage/): read-only lineage

@@ -8,7 +8,7 @@ Verify **$ARGUMENTS** (default: the change on this branch) by using it, not by r
 
 Fill these before first use: `<main-branch>`, `<run-command>` (how a person starts the real thing), `<safe-environment>` (where running it can do no harm: a local copy, a staging site, a scratch folder).
 
-Work only in `<safe-environment>`. If the change can only be exercised by touching production, real records, money or other people, stop and say so.
+Work only in `<safe-environment>`. If the change can only be exercised by touching production, real records, money or other people, stop and report `INCOMPLETE` with that reason.
 
 ## Step 1: say what should happen
 
@@ -45,10 +45,10 @@ Then finish with:
 
 - **Version checked:** the commit id, plus "with uncommitted changes" if there were any.
 - **Not checked:** everything you skipped, and why. Never leave this empty by omission. Write "nothing skipped" if that is true.
-- **Verdict:** one line, chosen by these rules:
-  - `FAILED` if any row failed.
-  - `INCOMPLETE` if Step 2 did not run, or fewer than three Step 3 attempts ran.
-  - `VERIFIED` otherwise, for this commit only.
+- **Verdict:** one line. Take the first rule that applies:
+  1. `FAILED` if any row failed.
+  2. `INCOMPLETE` if any of these is true: Step 2 did not finish, any row is `NOT RUN`, a bug was not reproduced on the old version, fewer than three Step 3 attempts ran, or `<safe-environment>` could not exercise the change. Name which one.
+  3. `VERIFIED` otherwise. It covers only the version that ran. If that included uncommitted changes, say so, and run this again after committing.
 
 Do not fix what you find. Report it, let the author fix it, and run this again on the new commit. An edit after the run makes the old report out of date.
 
@@ -56,4 +56,3 @@ Do not fix what you find. Report it, let the author fix it, and run this again o
 
 - `NOT RUN` exists because the common failure is not a false pass. It is a check that was planned, skipped and then summarized as if it had happened.
 - The person or agent who built the change can run this. It is a self-check and does not count as independent review. For that, see [a second model family reviews before anything merges](../../docs/second-family-review.md).
-- Credit: the shape (build the real thing, try to break it, report what ran) follows advice Boris Cherny, who created Claude Code, has shared publicly.

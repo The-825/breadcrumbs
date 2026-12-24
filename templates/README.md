@@ -12,7 +12,7 @@ Copy-paste starting points for the working files an agent-assisted repo needs. T
 | [PARITY_TEMPLATE.md](PARITY_TEMPLATE.md) | Zero-regression parity inventory for a rebuild or migration, bucketed and checked with evidence |
 | [PRODUCT_TEMPLATE.md](PRODUCT_TEMPLATE.md) | One page of product principles an agent can decide with: who it is for, what wins when two good things conflict, and what to ask about first |
 | [SECURITY_PRINCIPLES_TEMPLATE.md](SECURITY_PRINCIPLES_TEMPLATE.md) | One page on what you protect, from whom, what is fine without asking, what needs a yes, and which risks you have accepted |
-| [SYSTEM_RUBRIC_TEMPLATE.md](SYSTEM_RUBRIC_TEMPLATE.md) | A self-score that is hard to inflate: points for what runs, a cap on any area whose strongest criticism is unanswered, and a receipt for every change |
+| [SYSTEM_RUBRIC_TEMPLATE.md](SYSTEM_RUBRIC_TEMPLATE.md) | A self-score that is hard to inflate: written rules alone stop at 5, a cap on any area whose strongest criticism is unanswered, and a receipt for every change |
 | [ADR_TEMPLATE.md](ADR_TEMPLATE.md) | One-page architecture decision records, framed for data platforms, with a filled example |
 | [BLUEPRINT_TEMPLATE.md](BLUEPRINT_TEMPLATE.md) | Phased build order for a disciplined rebuild: floor before features, exit criteria per phase, every old retrofit converted to a day-one rule |
 | [AGENT_PREAMBLE_TEMPLATE.md](AGENT_PREAMBLE_TEMPLATE.md) | Numbered binding blocks that every skill, command, and spawned-agent prompt references instead of restating, so rule wording never forks |

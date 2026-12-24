@@ -2,7 +2,7 @@
 
 Assumes: Markdown, filled by hand, kept in the repo it scores so changes to it are reviewed. Template only, no scorer ships with it. The filled example is fictional.
 
-"Is our agent setup getting better?" usually gets answered by mood. A score helps only if it is hard to inflate, and most self-scores are easy to inflate: you write a rule, feel better, and raise the number. This rubric gives points for what runs, not for what is written down, and it caps any area whose strongest criticism has no answer.
+"Is our agent setup getting better?" usually gets answered by mood. A score helps only if it is hard to inflate, and most self-scores are easy to inflate: you write a rule, feel better, and raise the number. In this rubric, written rules alone stop at 5, and it caps any area whose strongest criticism has no answer.
 
 Use it to decide what to work on next in a system you run. To summarize evidence about an agent or repo for someone else, use [Breadcrumb Score](breadcrumb-score/README.md).
 
@@ -49,7 +49,7 @@ Every area uses the same scale:
 
 - **Choose areas you would act on.** Useful starting ones: picking up work cold, shared memory, checking work, permissions, recovery, cost, and how much a person has to step in.
 - **Have someone other than the builder score it.** A fresh session or another person works. A [second model family](../docs/second-family-review.md) is better.
-- **Read the area column, not the total.** A total hides a 2 behind several 8s.
+- **Read each area, not an average.** An average hides a 2 behind several 8s.
 - **Rescore on a schedule, and only what changed.** Weekly is plenty. If nothing moved, say so and leave the numbers alone.
 - **Change the rubric in its own pull request.** Editing the scale and the score together makes both meaningless.
 

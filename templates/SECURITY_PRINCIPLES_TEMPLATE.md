@@ -30,7 +30,7 @@ This page says what you protect, from whom, and what is fine. Save it as `docs/S
 
 ## Never
 
-- <Steps no approval in a chat can unlock>
+- <A step no approval in a chat can unlock> (held by: <the control, or "relies on people">)
 
 ## Risks we have accepted
 
@@ -46,10 +46,10 @@ This page says what you protect, from whom, and what is fine. Save it as `docs/S
 - **Rank what you protect.** Without an order, every asset looks equally urgent.
 - **Include mistakes.** A tired teammate or a confused agent is a more likely cause than an attacker.
 - **Fill "Fine without asking" with care.** It stops the needless refusals, and it is the section people leave out.
-- **Keep "Never" short, and enforce it.** A written rule does not stop anything by itself. Bind each line to a real control with the [policy-to-controls checklist](../checklists/policy-to-controls.md), and list any line that has none as an accepted risk.
-- **Put no secrets or live weaknesses here.** Every agent reads this page, and in a public repo so does everyone else. Keep unfixed holes in a private list.
+- **Keep "Never" short, and enforce it.** A written rule does not stop anything by itself. Bind each line to a real control with the [policy-to-controls checklist](../checklists/policy-to-controls.md) and name it beside the line. If there is none, write "relies on people".
+- **Put no secrets or how-to for an attack here.** Every agent reads this page, and in a public repo so does everyone else. Keep the details of unfixed holes in a private list. In a public repo, keep accepted risks there too.
 
-## Filled example (fictional)
+## Filled example (fictional, from a private repo)
 
 ```markdown
 # Security principles
@@ -77,8 +77,9 @@ This page says what you protect, from whom, and what is fine. Save it as `docs/S
 
 ## Never
 
-- Real borrower details in code, tests, logs or chat.
-- Deleting loan history.
+- Real borrower details in code, tests, logs or chat. (held by: a check on
+  every pull request for code and tests; logs and chat rely on people)
+- Deleting loan history. (held by: the app's account cannot delete)
 
 ## Risks we have accepted
 

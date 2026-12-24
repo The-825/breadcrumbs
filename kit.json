@@ -545,7 +545,7 @@
     {
       "path": "templates/SYSTEM_RUBRIC_TEMPLATE.md",
       "kind": "template",
-      "what": "Self-scoring rubric for an agent setup: points for what runs, caps for unanswered criticism, and a linked receipt for every score change.",
+      "what": "Self-scoring rubric for an agent setup: written rules alone stop at 5, caps for unanswered criticism, and a linked receipt for every score change.",
       "assumes": "Markdown, filled by hand. Template only, no tooling ships with it; the filled example is fictional.",
       "selftest": null
     },
