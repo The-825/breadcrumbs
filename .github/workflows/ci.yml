@@ -62,6 +62,12 @@ jobs:
       - name: Guards over the repo tree
         run: bash ci-kit/run_guards.sh
 
+      # Only the catches this PR touched. The tree has older ones, and blocking
+      # on those would block work that never went near them.
+      - name: Silent-catch guard over this PR's changes
+        if: github.event_name == 'pull_request'
+        run: python3 ci-kit/guards/guard_no_silent_catch.py --since origin/${{ github.base_ref }}
+
       - name: Migration runner tests
         run: python3 -m unittest discover -s ci-kit/migrations/tests
 
