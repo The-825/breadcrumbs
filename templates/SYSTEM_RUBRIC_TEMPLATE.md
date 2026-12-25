@@ -35,6 +35,11 @@ Every area uses the same scale:
 |---|:---:|---|---|---|
 | <area> | <0 to 10> | <link> | <the best argument against it> | <check, accepted risk, or "nothing yet"> |
 
+## Every known weakness
+
+| Weakness | Area | Answered by | Accepted by (owner and date, only if accepted) |
+|---|---|---|---|
+
 ## What changed since last time
 
 | Area | Before | Now | Why (link) |
@@ -49,6 +54,7 @@ Every area uses the same scale:
 
 - **Choose areas you would act on.** Useful starting ones: picking up work cold, shared memory, checking work, permissions, recovery, cost, and how much a person has to step in.
 - **Have someone other than the builder score it.** A fresh session or another person works. A [second model family](../docs/second-family-review.md) is better.
+- **Keep the whole list of weaknesses, not only the strongest one.** Once the strongest is answered, the next one sets the cap. An agent can propose accepting one as a risk. Only the owner can accept it.
 - **Read each area, not an average.** An average hides a 2 behind several 8s.
 - **Rescore on a schedule, and only what changed.** Weekly is plenty. If nothing moved, say so and leave the numbers alone.
 - **Change the rubric in its own pull request.** Editing the scale and the score together makes both meaningless.

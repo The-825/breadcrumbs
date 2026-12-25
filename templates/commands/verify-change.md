@@ -50,6 +50,10 @@ Then finish with:
   2. `INCOMPLETE` if any of these is true: Step 2 did not finish, any row is `NOT RUN`, a bug was not reproduced on the old version, fewer than three Step 3 attempts ran, or `<safe-environment>` could not exercise the change. Name which one.
   3. `VERIFIED` otherwise. It covers only the version that ran. If that included uncommitted changes, say so, and run this again after committing.
 
+End with one line to paste wherever the work is tracked:
+
+`Checked: <what you ran>, <verdict>, <version>, <date and time with time zone>`
+
 Do not fix what you find. Report it, let the author fix it, and run this again on the new commit. An edit after the run makes the old report out of date.
 
 ## Design notes (not part of the output)
