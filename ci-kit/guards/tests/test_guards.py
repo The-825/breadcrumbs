@@ -9,6 +9,7 @@ guard bites its bad fixture" belongs on your Phase 0 exit criteria.
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,6 +26,7 @@ CASES = {
     "guard_no_magic_limit.py": ("bad_limit.sql", "good_limit.sql"),
     "guard_no_raw_create_view.py": ("bad_create_view.sql", "good_select.sql"),
     "guard_no_pii_in_fixtures.py": ("bad_pii_fixture.json", "good_pii_fixture.json"),
+    "guard_no_silent_catch.py": ("bad_silent_catch.py", "good_silent_catch.py"),
     "guard_valid_utf8.py": ("bad_encoding.md", "good_encoding.md"),
 }
 
@@ -84,6 +86,45 @@ class TestGuardsBite(unittest.TestCase):
             text=True,
         )
         self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+    def test_silent_catch_guard_since_checks_only_what_the_change_touched(self):
+        guard = os.path.join(_GUARDS_DIR, "guard_no_silent_catch.py")
+        old = "try:\n    a()\nexcept OSError:\n    pass\n"
+        logged = "try:\n    b()\nexcept OSError as error:\n    print(error)\n    pass\n"
+        with tempfile.TemporaryDirectory() as repo:
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                               cwd=repo, check=True, capture_output=True)
+
+            def write(text):
+                with open(os.path.join(repo, "job.py"), "w", encoding="utf-8") as handle:
+                    handle.write(text)
+
+            def since(ref="start"):
+                return subprocess.run([sys.executable, guard, "--since", ref], cwd=repo, capture_output=True, text=True)
+
+            git("init", "-q")
+            write(old + logged)
+            git("add", ".")
+            git("commit", "-q", "-m", "start")
+            git("tag", "start")
+            write(old + logged + "c()\n")
+            self.assertEqual(since().returncode, 0, "an old silent catch blocked an unrelated edit")
+            write(old + logged.replace("    print(error)\n", ""))
+            res = since()
+            self.assertEqual(res.returncode, 1, "removing the log line was not caught")
+            self.assertIn("job.py:7:", res.stdout)
+            self.assertNotIn("job.py:3:", res.stdout)
+            git("checkout", "-q", "--", ".")
+            os.mkdir(os.path.join(repo, "sub"))
+            git("mv", "job.py", "sub/moved.py")
+            self.assertEqual(since().returncode, 0, "moving a file blamed its old catches on the move")
+            write(old)
+            git("add", ".")
+            res = subprocess.run([sys.executable, guard, "--since", "start"], cwd=os.path.join(repo, "sub"),
+                                 capture_output=True, text=True)
+            self.assertEqual(res.returncode, 1, "run from a subfolder, the rest of the repo was skipped")
+            self.assertEqual(since("no-such-ref").returncode, 2, "an unreadable change must not pass")
 
 
 if __name__ == "__main__":

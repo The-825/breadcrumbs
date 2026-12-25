@@ -42,8 +42,8 @@ Use Claude, ChatGPT, Grok or Gemini in its own app. Each one starts from the sam
 flowchart LR
     Chat["Any assistant, in its own app"] --> H["Home<br/>purpose, priorities"]
     subgraph D["Google Drive"]
-        H --> A["Atlas<br/>which source answers which question"]
-        A --> L["Libraries"]
+        H --> A["Atlas<br/>every project, and which source answers which question"]
+        A --> L["Project map<br/>plan, shared notes, files"]
         A --> F["Facts record"]
         A --> G["Agent log<br/>who did what, who is next"]
     end
@@ -55,7 +55,7 @@ flowchart LR
 | Start here | What you get |
 |---|---|
 | [Drive at the center](docs/drive-at-the-center.md) | The six paths agents take to find, record and hand over work, and how each product connects |
-| [Drive Atlas starter](templates/drive-atlas/README.md) | A Home page, the Atlas, a facts record and an agent log to copy, plus a checker that finds stale entries and tells an agent where to look |
+| [Drive Atlas starter](templates/drive-atlas/README.md) | A Home page, [maps from the whole world down to one project](templates/drive-atlas/MAP_TEMPLATES.md), shared notes, a facts record and an agent log to copy, plus a checker that finds stale entries and tells an agent where to look |
 | [The working models](docs/working-models.md) | Twelve rules for what agents do inside it: decision, judgment, risk, trust, learning and more, each with an everyday example |
 
 The checker ships and runs offline. Connecting an agent to your Drive happens in that agent's own settings, and copying the Atlas into a repo is a step you do by hand or schedule yourself.

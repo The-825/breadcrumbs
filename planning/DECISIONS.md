@@ -846,3 +846,8 @@ Source: Maintainer ruling in the book's working session, 2026-12-25: "Yes add th
 Ruling: `docs/new-to-github.md` is the entry point for a reader who has never used GitHub. The README and the worksheets folder link to it. It assumes a browser only and no account.
 Why: The book sends non-technical readers here for worksheets, and the README opens in the language of coding agents.
 Source: Maintainer direction of 2026-12-25 to cover how to use this repo for someone new to GitHub.
+
+## D-98 · 2026-12-25 · The shared memory gets layers, and the kit catches up with current practice
+Ruling: The Drive Atlas starter becomes layered: a map of everything, a map for each area and each project, a readable Atlas page that is changed first, and a JSON copy checked against it. When a map and the file it points to disagree, the file wins. The kit gains shared notes and whiteboard pages, a goal record, a stop switch (pattern only), a silent-catch guard and a secret scan. Whatever is young or pattern-only says so where a reader meets it.
+Why: The starter showed one flat list of topics, which stops working once there are several projects, and a sweep of the kit found four practices in daily use that a reader could not copy.
+Source: Maintainer direction of 2026-12-25 for a full continuity sweep. The pull request waits for the maintainer's approval.

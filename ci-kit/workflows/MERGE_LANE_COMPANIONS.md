@@ -55,10 +55,11 @@ the current head: an agent branch from the same repository targeting the default
 branch, not a draft; at least one check run and all of them passed; no merge conflict;
 a Codex code review of that exact head finished and says in so many words that nothing is unresolved (a security-only review never counts, and a security finding still blocks); and no changed
 file is on the operator-only list (merge machinery, deploy and promotion, migrations,
-secrets and environment config, dependency manifests, rules files, deletions and
-renames). Anything that misses a condition waits for a human, exactly as before. It runs
-when the Codex bot edits its review summary, on a light weekday schedule, and on manual
-dispatch, then asks the merge gate to re-evaluate. It never merges.
+secrets and environment config, dependency manifests, rules files, deletions and renames).
+Anything that misses a condition waits for a human, exactly as before. It runs when the
+Codex bot edits its review summary, when a check workflow you name passes on a PR, on a
+light weekday schedule, and on manual dispatch, then asks the merge gate to re-evaluate.
+It never merges.
 
 A push to a PR that carries the label removes it. Without that, an approval given to one
 head would still be on the PR after a later push, and a label-only gate would merge code

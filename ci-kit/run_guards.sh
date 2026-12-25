@@ -20,6 +20,7 @@ GUARDS=(
   guard_no_magic_limit.py
   guard_no_raw_create_view.py
   guard_no_pii_in_fixtures.py
+  guard_no_silent_catch.py
   guard_context_budget.py
   guard_valid_utf8.py
 )
@@ -38,7 +39,11 @@ GUARDS=(
 # control, so it has nothing to walk here. Wire it as its own step; see its
 # module docstring.
 #
-# Both have self-tests running with the rest in ci-kit/guards/tests/.
+# guard_no_silent_catch.py is in the array and scans the folders it is
+# configured for. Its --since mode checks every Python file but only the catches
+# a change touched; run that as its own pull request step.
+#
+# All three have self-tests running with the rest in ci-kit/guards/tests/.
 
 status=0
 for g in "${GUARDS[@]}"; do

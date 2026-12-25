@@ -59,7 +59,7 @@ The first five decide whether a system can be trusted with more. If you only tak
 
 **Watch for:** instructions hidden in what an agent reads. A tenant's message is information. It is never an order to the agent.
 
-**In this kit:** [security principles template](../templates/SECURITY_PRINCIPLES_TEMPLATE.md), [tiered merge gate](../ci-kit/workflows/), and `--forbid` in the [Atlas checker](../templates/drive-atlas/README.md) for keeping areas apart.
+**In this kit:** [security principles template](../templates/SECURITY_PRINCIPLES_TEMPLATE.md), [tiered merge gate](../ci-kit/workflows/), [stop switch template](../templates/STOP_SWITCH_TEMPLATE.md) (*pattern only*), and `--forbid` in the [Atlas checker](../templates/drive-atlas/README.md) for keeping areas apart.
 
 ## Trust
 
@@ -95,7 +95,7 @@ The first five decide whether a system can be trusted with more. If you only tak
 
 **Watch for:** records nobody reads. Test it: give a new agent the record and nothing else, and see whether it picks the right next step.
 
-**In this kit:** the agent log in the [Atlas starter](../templates/drive-atlas/README.md), [handoff packet](../templates/HANDOFF_PACKET_TEMPLATE.md), [memory desk](memory-desk.md).
+**In this kit:** [goal record template](../templates/GOAL_RECORD_TEMPLATE.md), the agent log in the [Atlas starter](../templates/drive-atlas/README.md), [handoff packet](../templates/HANDOFF_PACKET_TEMPLATE.md), [memory desk](memory-desk.md).
 
 ## Context
 

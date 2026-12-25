@@ -5,25 +5,26 @@
 > grows into a log. Durable rules belong in CLAUDE.md, durable rulings in
 > `planning/DECISIONS.md`; this file holds only the rolling state.
 
-Last refreshed: 2026-12-04 UTC by Claude Code; open PR lines rechecked 2026-12-05
-Checkpoint status: partly verified (main, PRs, issues and the decisions ledger checked 2026-12-04; "Carried forward" items were not re-checked)
+Last refreshed: 2026-12-25 by Claude Code
+Checkpoint status: partly verified (main, PRs, issues and the decisions ledger checked 2026-12-25; "Carried forward" items were not re-checked)
 Owning repository: `The-825/breadcrumbs`
-Source revisions: `origin/main` `70e71d7` (PR #228)
+Source revisions: `origin/main` `de35261` (PR #238)
 
 ## Recovery pointer
 
-- Owning record: nothing in flight on main. The launch-week PRs #215 to #228 have all
-  landed; the collaborative intelligence rename (#227, D-91) and the README origin and
-  scan line (D-92) are part of them.
-- Next action (noted 2026-12-05): #229 to #231 have merged and #232
-  is an open draft. Start from the open PR and issue lists below, and confirm with the
-  maintainer before touching anything not listed.
+- Owning record: the continuity sweep PR (D-98). It
+  waits for the maintainer's approval; no agent labels it.
+- Next action: answer its review, then start from the open issue list below. Confirm with
+  the maintainer before touching anything not listed.
 
 ## Current state
 
-- Open PRs on 2026-12-05: #232 (draft). Open issues: #185 (four
+- Open PRs on 2026-12-25: none before the sweep. Open issues: #185 (four
   preserved documentation drafts), #147 (consumer merge-gate audit) and #39 (docketed,
   scheduled inward discovery).
+- The README leads with the shared memory in Drive (D-94), the Home template has five
+  parts (D-95), and nine book worksheets ship as fillable copies (D-96) with a start page
+  for readers new to GitHub (D-97). Nothing else from the book crosses.
 - Merge lane: agent PRs on `claude/*` and `codex/*` branches are merged only by the gate
   in `.github/workflows/`. `ship-it` is the one approval label (D-89; `greenlight` stays
   accepted). Automatic labeling (D-87) is not installed here; a label older than the head is
@@ -36,8 +37,8 @@ Source revisions: `origin/main` `70e71d7` (PR #228)
   `templates/COOPERATIVE_INTELLIGENCE_EVALUATION_TEMPLATE.md`. The research archive and
   `site/data/` still say "cooperative" until StaleToast's next export lands.
 - The maintainer's employer may be named as credit, never its data (D-86). The README
-  carries one origin sentence and one line to the free repository scan (D-92); the longer
-  "Also from The 825" block waits for 2026-12-09.
+  carries one origin sentence, one line to the free repository scan (D-92) and the "Also
+  from The 825" block (#232).
 - The public pages no longer name the retired coordination tool (D-83, D-84).
   `docs/workflow-routing.json` carries `route_ids` with `RT-001` to `RT-006`. Older ledger
   entries and the research archive under `docs/` keep the old names on purpose.
@@ -49,19 +50,16 @@ Source revisions: `origin/main` `70e71d7` (PR #228)
 
 ## What just landed
 
-- 2026-12-03: pre-push hook skips a CI step whose tool refuses root, #228. Collaborative
-  intelligence wording, README origin sentence and scan line, #227 (D-91, D-92). Plain
-  language rule set and output style, #225. Reviewer-agent review receipts, #226 (D-90).
-- 2026-12-01: label manifest and sync script, #223 (D-89). Merge-gate and Pages fixes and
-  branch updates, #224 (D-88). Independent review receipt before an agent push, #222. Pre-push
-  CI mirror, #221. Auto-greenlight, #219 and #220 (D-87). Merge gate wake without
-  `pull_request_target`, #216. Employer credit, #217 (D-86). Agent-local settings ignored,
-  #205. Stale routing link fixed, #218.
-- 2026-11-28 and 29: policy-to-controls checklist, #214 (D-85); launch-readiness fixes, #215.
+- 2026-12-25: fillable book worksheets and the start page for new readers, #238 (D-96, D-97).
+- 2026-12-24: the shared memory starter, its guide and the working models, #236 (D-94). Six
+  practices up front, with the four missing pieces, #235 (D-93). Five-part Home, #237 (D-95).
+- 2026-12-05 to 20: description card, #230 and #231. "Also from The 825" block, #232. Notes
+  that still described research writes, #233. Project continuity exercise, #234.
 
 ## Next steps (in order)
 
-1. #232: the full "Also from The 825" block waits for 2026-12-09 (D-92).
+1. Teaching agents to open the map at the start of a session is being worked out in use
+   first. Add it here once it has held up, not before.
 2. Anything outside this repo that read `docs/jarvis-workflow-routing.json` or
    `jarvis_routes` needs the new names (`docs/workflow-routing.json`, `route_ids`).
    A search of the other portfolio repos on 2026-12-01 found no remaining readers in the
