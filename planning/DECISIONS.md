@@ -836,3 +836,8 @@ Source: Maintainer direction of 2026-12-24.
 Ruling: `templates/drive-atlas/HOME_TEMPLATE.md` runs in this order: the purpose, one table of everything under Home, how agents connect, the working models, and a few rules. The connection table keeps "seen working" apart from "not checked", and ships with every row unchecked.
 Why: A page that only lists folders tells an agent where files are, not how to reach them, how to hand work over or how to decide.
 Source: Maintainer direction of 2026-12-24.
+
+## D-96 · 2026-12-25 · Book worksheets ship as fillable copies here
+Ruling: The nine worksheets from *From Archivist to Architect* ship in `templates/workflow-worksheets/` as standalone, pattern-only files. Only the worksheets cross. The book's chapters, figures and other text stay out of this repo.
+Why: The book names this repo as its companion, and an ebook reader cannot fill in a table on the page.
+Source: Maintainer ruling in the book's working session, 2026-12-25: "Yes add those worksheets from the book as well".
