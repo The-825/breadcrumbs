@@ -13,6 +13,8 @@ Use role names instead of personal details where possible. Keep credentials and 
 | [Small-change request](small-change-request.md) | Define a limited process or tool change, its owner, review, and recovery plan. |
 | [Workflow maintenance handoff](workflow-maintenance-handoff.md) | Transfer recurring upkeep with clear triggers, checks, and escalation points. |
 
+Never used GitHub? [Start here](../../docs/new-to-github.md) for how to copy or download a worksheet without an account.
+
 ## Worksheets from the book
 
 These nine come from [*From Archivist to Architect*](https://the825.co/archivist-to-architect/), where an ebook reader cannot fill in a table. Each one works without the book.

@@ -841,3 +841,8 @@ Source: Maintainer direction of 2026-12-24.
 Ruling: The nine worksheets from *From Archivist to Architect* ship in `templates/workflow-worksheets/` as standalone, pattern-only files. Only the worksheets cross. The book's chapters, figures and other text stay out of this repo.
 Why: The book names this repo as its companion, and an ebook reader cannot fill in a table on the page.
 Source: Maintainer ruling in the book's working session, 2026-12-25: "Yes add those worksheets from the book as well".
+
+## D-97 · 2026-12-25 · A start page for readers new to GitHub
+Ruling: `docs/new-to-github.md` is the entry point for a reader who has never used GitHub. The README and the worksheets folder link to it. It assumes a browser only and no account.
+Why: The book sends non-technical readers here for worksheets, and the README opens in the language of coding agents.
+Source: Maintainer direction of 2026-12-25 to cover how to use this repo for someone new to GitHub.

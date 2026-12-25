@@ -11,6 +11,9 @@
 2. Or [build your first handoff in the browser](https://the-825.github.io/breadcrumbs/start.html)
    with the free templates, then check whether a fresh session can find its next step.
 
+**New to GitHub?** [Start here](docs/new-to-github.md): what this page is, how to copy one file,
+and how to take the whole folder with no account.
+
 **Find a workflow or prompt:** [Breadcrumbs](https://the-825.github.io/breadcrumbs/workflows.html) is the practical field guide.
 [StaleToast](https://the-825.github.io/staletoast/) separately owns research, repository
 appraisal and Hot100 charts. [Migration and ownership](docs/staletoast-separation.md)

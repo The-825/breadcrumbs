@@ -123,6 +123,9 @@
       "templates/workflow-worksheets/small-change-request.md",
       "templates/workflow-worksheets/workflow-maintenance-handoff.md"
     ],
+    "I have never used GitHub and do not know how to take a file from here": [
+      "docs/new-to-github.md"
+    ],
     "I need a fillable copy of a worksheet from From Archivist to Architect": [
       "templates/workflow-worksheets/README.md",
       "templates/workflow-worksheets/one-list-one-afternoon.md",
