@@ -29,7 +29,7 @@ are separate evidence classes.
 ## Memory that survives the session
 
 - [templates/drive-atlas/](templates/drive-atlas/): shared memory for any AI
-  assistant, kept in Google Drive: Home, Atlas, facts record, agent log, checker.
+  assistant, kept in Google Drive: Home, layered maps, notes, facts, log, checker.
 - [docs/drive-at-the-center.md](docs/drive-at-the-center.md): how each product
   connects to it and how agents hand work over; the connections do not ship.
 - [docs/working-models.md](docs/working-models.md): decision, judgment, risk, trust, learning and seven more rules.
@@ -54,6 +54,7 @@ are separate evidence classes.
 - [templates/DECISIONS_TEMPLATE.md](templates/DECISIONS_TEMPLATE.md): the
   decisions ledger; [docs/decision-capture.md](docs/decision-capture.md) is why.
 - [templates/SESSION_STATE_TEMPLATE.md](templates/SESSION_STATE_TEMPLATE.md): the living handoff between sessions.
+- [templates/GOAL_RECORD_TEMPLATE.md](templates/GOAL_RECORD_TEMPLATE.md): one record per goal, with holds that expire and a check behind every "done".
 - [templates/ledger-tools/memory_engine.py](templates/ledger-tools/memory_engine.py):
   runnable three-tier memory; asserted vs verified, with a distinct tool or
   human authority required for promotion.
@@ -137,6 +138,8 @@ are separate evidence classes.
   PII screen, batch cadence).
 - [templates/PRODUCT_TEMPLATE.md](templates/PRODUCT_TEMPLATE.md), [templates/SECURITY_PRINCIPLES_TEMPLATE.md](templates/SECURITY_PRINCIPLES_TEMPLATE.md): what to favor, what to protect.
 - [templates/SYSTEM_RUBRIC_TEMPLATE.md](templates/SYSTEM_RUBRIC_TEMPLATE.md): score your own agent setup; unanswered criticism caps the score.
+- [templates/STOP_SWITCH_TEMPLATE.md](templates/STOP_SWITCH_TEMPLATE.md): one place every agent reads before acting; pattern only.
+- [ci-kit/workflows/secret-scan.yml](ci-kit/workflows/secret-scan.yml), [ci-kit/guards/guard_no_silent_catch.py](ci-kit/guards/guard_no_silent_catch.py): leaked keys and swallowed errors fail the check.
 - [templates/README.md](templates/README.md): the single-file templates (ADR,
   incident, blueprint, parity, flake ledger, authority ledger, and more).
 - [templates/concept-lineage/](templates/concept-lineage/): read-only lineage

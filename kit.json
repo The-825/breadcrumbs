@@ -98,7 +98,21 @@
     ],
     "an agent says done and it is not": [
       "templates/commands/verify-change.md",
-      "templates/commands/adversarial-verify.md"
+      "templates/commands/adversarial-verify.md",
+      "templates/GOAL_RECORD_TEMPLATE.md"
+    ],
+    "several sessions work on one goal and repeat each other": [
+      "templates/GOAL_RECORD_TEMPLATE.md",
+      "templates/HANDOFF_PACKET_TEMPLATE.md"
+    ],
+    "I need to stop every agent at once": [
+      "templates/STOP_SWITCH_TEMPLATE.md"
+    ],
+    "a job failed and nobody noticed": [
+      "ci-kit/guards/guard_no_silent_catch.py"
+    ],
+    "a key or password got committed": [
+      "ci-kit/workflows/secret-scan.yml"
     ],
     "the same model writes and approves its own change": [
       "docs/second-family-review.md",
@@ -332,7 +346,7 @@
     {
       "path": "ci-kit/guards",
       "kind": "guard-suite",
-      "what": "Lint guards (PII in fixtures, provenance narration, magic limits, raw view DDL, inline style/script, env vars outside config, unsourced authority citations, boot-set line budgets, invalid UTF-8) each shipped with fixtures proving it bites.",
+      "what": "Lint guards (PII in fixtures, provenance narration, magic limits, raw view DDL, inline style/script, env vars outside config, unsourced authority citations, silent catches, boot-set line budgets, invalid UTF-8) each shipped with fixtures proving it bites.",
       "assumes": "Python repo conventions vary per guard; each guard's docstring states its own.",
       "selftest": "python3 -m unittest discover -s ci-kit/guards/tests"
     },
@@ -346,7 +360,7 @@
     {
       "path": "ci-kit/workflows",
       "kind": "workflow-suite",
-      "what": "GitHub Actions templates around a fail-closed merge gate: automerge with an approval label, greenlight helpers, staging reset, branch auto-update, plus the gotchas doc that cost real debugging time.",
+      "what": "GitHub Actions templates around a fail-closed merge gate: automerge with an approval label, greenlight helpers, staging reset, branch auto-update, a secret scan of the whole history, plus the gotchas doc that cost real debugging time.",
       "assumes": "GitHub Actions; branch protection on the default branch.",
       "selftest": "python3 -m unittest discover -s ci-kit/workflows/tests"
     },
@@ -645,9 +659,23 @@
       "selftest": "python3 templates/memory-desk/tests/test_mem.py"
     },
     {
+      "path": "templates/GOAL_RECORD_TEMPLATE.md",
+      "kind": "template",
+      "what": "One record per goal that every session adds to and nobody edits: holds with an end time, a Checked line behind every done, what was ruled out, and repeated instructions tied to a fix. A young pattern, not measured.",
+      "assumes": "Markdown in a shared place; filled by hand, nothing checks the entries.",
+      "selftest": null
+    },
+    {
+      "path": "templates/STOP_SWITCH_TEMPLATE.md",
+      "kind": "template",
+      "what": "A page describing one shared stop switch: anyone can stop, only the owner restarts, unreadable means stopped, and a list of what a stop does not reach.",
+      "assumes": "More than one agent or scheduled job. Pattern only: no switch, script or hook ships.",
+      "selftest": null
+    },
+    {
       "path": "templates/drive-atlas",
       "kind": "template-suite",
-      "what": "A Drive-centered shared memory for any AI assistant: a Home page template, an Atlas that names the source settling each question, a facts record, an agent log, and a checker that finds stale entries, routes a task and prints the map as a readable page.",
+      "what": "A Drive-centered shared memory for any AI assistant: a Home page, a map of everything and one for each project, an Atlas that names the source settling each question, shared notes, a whiteboard, a facts record, an agent log, and a checker that finds stale entries, routes a task, prints the map as a readable page and compares it with that page.",
       "assumes": "Google Drive or another shared drive with links; Python 3.9+ stdlib for the checker. No Drive connection ships: it reads exported files and makes no network calls. The examples are invented.",
       "selftest": "python3 templates/drive-atlas/atlas.py --selftest"
     },
