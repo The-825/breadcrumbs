@@ -123,6 +123,21 @@
       "templates/workflow-worksheets/small-change-request.md",
       "templates/workflow-worksheets/workflow-maintenance-handoff.md"
     ],
+    "I have never used GitHub and do not know how to take a file from here": [
+      "docs/new-to-github.md"
+    ],
+    "I need a fillable copy of a worksheet from From Archivist to Architect": [
+      "templates/workflow-worksheets/README.md",
+      "templates/workflow-worksheets/one-list-one-afternoon.md",
+      "templates/workflow-worksheets/staff-time-calculator.md",
+      "templates/workflow-worksheets/information-to-action-audit.md",
+      "templates/workflow-worksheets/first-five-moves.md",
+      "templates/workflow-worksheets/source-to-action-contract.md",
+      "templates/workflow-worksheets/useful-staff-view.md",
+      "templates/workflow-worksheets/mission-to-evidence-map.md",
+      "templates/workflow-worksheets/continuity-test.md",
+      "templates/workflow-worksheets/sponsor-request.md"
+    ],
     "I cannot tell whether my memory layer actually works": [
       "docs/memory-measurement.md",
       "benchmarks/orientation/README.md",

@@ -35,7 +35,7 @@ Copy-paste starting points for the working files an agent-assisted repo needs. T
 | [memory-desk/](memory-desk/README.md) | The one-door memory kit: a flat fact index queried by a tiny CLI (exact match first, misses print the next command), a raw-capture journal, a weekly gardener contract, and hooks that push rows at session start, prompt time, and first edit |
 | [concept-lineage/](concept-lineage/README.md) | Read-only concept lineage validator and renderer: where an idea came from, which consumers decided what, and the receipts behind each decision. Labels describe supplied evidence and grant no authority. |
 | [intake-follow-up/](intake-follow-up/README.md) | Local synthetic browser prototype of an intake and follow-up workflow, with Node checks. Invented records only; nothing is connected, sent, or persisted. |
-| [workflow-worksheets/](workflow-worksheets/README.md) | Copy-and-adapt worksheets for estimating workflow capacity, requesting a bounded change, and handing routine maintenance between owners |
+| [workflow-worksheets/](workflow-worksheets/README.md) | Copy-and-adapt worksheets for estimating workflow capacity, requesting a bounded change, and handing routine maintenance between owners, plus fillable copies of the nine worksheets from *From Archivist to Architect* |
 
 The templates reference each other (the rules file points at the state file, the ledger, and the conclusions store). They work fine alone, but they were designed as a set.
 

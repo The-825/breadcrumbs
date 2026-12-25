@@ -7,6 +7,7 @@ the piece.
 
 | Essay | Why read it |
 |---|---|
+| [new-to-github.md](new-to-github.md) | For a reader who has never used GitHub: what a repo is, three ways to take a file, and which folders to skip. No account needed. |
 | [Improve My Workflow](practice/README.md) | A public, pattern-only practice series built around simple steps: understand the work, improve one part, keep human judgment, check the result, and refine a system others can use. The examples are fictional and each exercise builds on a reviewed result. |
 | [portfolio-coordination.md](portfolio-coordination.md) | Pattern-only coordination across projects and providers: layered context, bounded delegation, owning-system pointers, authority receipts, milestone evidence, and human escalation. |
 | [breadcrumbs-whitepaper.md](breadcrumbs-whitepaper.md) | The working paper: cue-placement memory for agent fleets, the five mechanisms, the caught-itself case study, and the join protocol. Start here for the whole argument. |
