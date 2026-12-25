@@ -2,21 +2,45 @@
   "schema": "drive-atlas/v1",
   "area": "tool library",
   "updated": "2026-01-15",
-  "source_of_truth": "https://drive.example.com/tool-library/atlas-json",
+  "source_of_truth": "https://drive.example.com/tool-library/atlas",
   "home": "https://drive.example.com/tool-library/home",
   "purpose": "https://drive.example.com/tool-library/purpose",
   "facts_record": "https://drive.example.com/tool-library/facts-record",
   "agent_log": "https://drive.example.com/tool-library/agent-log",
+  "world_map": "https://drive.example.com/world-map",
+  "topics_page": "https://drive.example.com/tool-library/topics",
   "other_areas": {
-    "household": "https://drive.example.com/household/atlas-json"
+    "household": "https://drive.example.com/household/atlas"
   },
   "read_first": [
-    "Match your task to a topic first, then to a hub.",
+    "Working on a project? Open its map and work down from there. Answering a question? Match it to a topic, then to a hub.",
+    "If a map and the file it links to disagree, the file wins. Say so and fix the map.",
     "Read a topic's primary source to its read_depth, then check the second source before you say where something stands.",
     "Link the primary source in your answer.",
-    "Check live before anything is sent, paid, published or deleted."
+    "Check live before anything is sent, paid, published or deleted.",
+    "When you hand work to another agent, put the project map's link in the request itself."
   ],
   "kept_out": "Member addresses, payment details and anything from the household area.",
+  "projects": [
+    {
+      "name": "Lending",
+      "what": "Checking tools out, getting them back, and the notices members receive.",
+      "keywords": ["lending", "checkout", "return", "notice", "reminder"],
+      "map": "https://drive.example.com/tool-library/lending-map"
+    },
+    {
+      "name": "Booking app",
+      "what": "The website where members reserve a tool.",
+      "keywords": ["app", "booking", "reserve", "website"],
+      "map": "https://drive.example.com/tool-library/booking-app-map"
+    },
+    {
+      "name": "Spring fair",
+      "what": "The open day where neighbors try tools and join.",
+      "keywords": ["fair", "event", "spring", "volunteers"],
+      "map": "https://drive.example.com/tool-library/spring-fair-map"
+    }
+  ],
   "hubs": [
     {
       "name": "Home",
@@ -33,6 +57,14 @@
       "owner": "Sam",
       "as_of": "2026-01-12",
       "refresh": "monthly"
+    },
+    {
+      "name": "Whiteboard",
+      "link": "https://drive.example.com/tool-library/whiteboard",
+      "keywords": ["idea", "brainstorm", "maybe"],
+      "owner": "Priya",
+      "as_of": "2026-01-15",
+      "refresh": "live"
     },
     {
       "name": "Booking app code",

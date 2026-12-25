@@ -8,10 +8,11 @@ turns it into the next step.
 
     atlas.py check atlas.json                          shape, dates, links, duplicates
     atlas.py check atlas.json --sources modified.json  was a source edited after its summary was checked?
-    atlas.py check atlas.json --drive-copy export.json does the repo copy still match the Drive copy?
+    atlas.py check atlas.json --page atlas.md topics.md does the readable page still point at the same places?
+    atlas.py check atlas.json --drive-copy export.json does the repo copy match a JSON copy kept in Drive?
     atlas.py check atlas.json --forbid terms.txt       does another area's material appear here?
     atlas.py route atlas.json who has the ladder       which source answers this, and how much to read
-    atlas.py page atlas.json                           the same map as a readable page, for agents that cannot open JSON
+    atlas.py page atlas.json [--part projects|topics]  the same map as a readable page, for agents that cannot open JSON
     atlas.py facts facts.csv                           which facts are confirmed, single source or in conflict
     atlas.py pickup agent-log.csv                      where each goal stands and who acts next
     atlas.py --selftest
@@ -41,6 +42,8 @@ SCHEMA = "drive-atlas/v1"
 TOP = ("schema", "area", "updated", "source_of_truth", "home", "purpose", "facts_record", "agent_log",
        "hubs")
 TOP_LINKS = ("source_of_truth", "home", "purpose", "facts_record", "agent_log")
+# A project line only points down to that project's own map, so it holds nothing that goes out of date.
+PROJECT = ("name", "what", "keywords", "map")
 HUB = ("name", "link", "keywords", "owner", "as_of", "refresh")
 TOPIC = ("name", "question", "keywords", "primary", "second", "owner", "as_of", "refresh")
 PRIMARY = ("link", "opens_with", "read_depth")
@@ -52,7 +55,9 @@ FACT_STATUS = ("Confirmed", "Single source", "Conflict")
 LOG_COLUMNS = ("When", "Goal", "Agent", "Type", "What happened", "Evidence", "Next owner", "Next step", "Status")
 LOG_STATUS = ("open", "blocked", "done")
 LINK = re.compile(r"https://\S+")
-DRIVE_FILE = re.compile(r"https://(?:docs|drive)\.google\.com/(?:\S*?/(?:d|folders)/|\S*?[?&]id=)([\w-]+)")
+# In an exported page a link ends at a bracket, quote or space. The full stop after it belongs to the sentence.
+PAGE_LINK = re.compile(r"https://[^\s<>()\[\]\"'`|*]+[^\s<>()\[\]\"'`|*.,;:!?]")
+DRIVE_FILE = re.compile(r"https://(?:docs|drive)\.google\.com/(?:\S*?/(?:d/e|d|folders)/|\S*?[?&]id=)([\w-]+)")
 STOP = set("a an and are at do does for from has have how i in is it my of on or our the to was we what when "
            "where which who why with".split())
 
@@ -151,6 +156,33 @@ def entries(atlas, key):
     return [(f"{key[:-1]} {n}", item) for n, item in enumerate(value, 1)] if isinstance(value, list) else []
 
 
+def project_problems(atlas):
+    """Each project has one line that names its map. Status, dates and counts belong further down."""
+    if "projects" not in atlas:
+        return []
+    if not isinstance(atlas["projects"], list) or not atlas["projects"]:
+        return ["projects must be a list with at least one project"]
+    found, seen = [], set()
+    for label, entry in entries(atlas, "projects"):
+        if not isinstance(entry, dict):
+            found.append(f"{label} must be an object")
+            continue
+        found += entry_problems(label, entry, PROJECT, None, 0)
+        if entry.get("map") and not is_link(entry["map"]):
+            found.append(f"{label}: map is not an https link")
+        extra = [key for key in entry if key not in PROJECT]
+        if extra:
+            found.append(f"{label}: {len(extra)} extra field(s); keep status and dates in the project's own files")
+        if re.search(r"\d", str(entry.get("what", ""))):
+            found.append(f"{label}: what holds a number; keep dates, scores and counts in the project's own files")
+        # Two small projects may share one map, so only the name has to be unique.
+        name = str(entry.get("name")).strip().casefold()
+        if entry.get("name") and name in seen:
+            found.append(f"{label}: duplicate name")
+        seen.add(name)
+    return found
+
+
 def check_atlas(atlas, today, max_age=35):
     if not isinstance(atlas, dict):
         return ["the atlas must be a JSON object"]
@@ -166,6 +198,9 @@ def check_atlas(atlas, today, max_age=35):
     if not atlas.get("topics"):
         found.append("no topics; name at least one question and the source that settles it")
     found += [f"{key} is not an https link" for key in TOP_LINKS if atlas.get(key) and not is_link(atlas[key])]
+    found += [f"{key} is not an https link" for key in ("world_map", "topics_page")
+              if key in atlas and not is_link(atlas[key])]
+    found += project_problems(atlas)
     areas = atlas.get("other_areas", {})
     if not isinstance(areas, dict) or not all(is_link(link) for link in areas.values()):
         found.append("other_areas must map each area's name to an https link")
@@ -225,6 +260,34 @@ def check_sources(atlas, modified, zone):
     return found, unchecked
 
 
+def atlas_links(value, label="atlas"):
+    """(label, link) for every link in the map. The label says where it sits and never repeats cell text."""
+    if isinstance(value, dict):
+        for key, item in value.items():
+            yield from atlas_links(item, "other_areas" if label == "other_areas" else key if label == "atlas" else f"{label} {key}")
+    elif isinstance(value, list):
+        for number, item in enumerate(value, 1):
+            yield from atlas_links(item, f"{label[:-1]} {number}")
+    elif is_link(value):
+        yield label, value
+
+
+def check_page(atlas, pages):
+    """Links that are in the JSON and not on the page, or the other way round. Wording is not compared."""
+    there = {}
+    for name, text in pages:
+        for number, line in enumerate(text.splitlines(), 1):
+            # Drive's Markdown export puts a backslash before each underscore, which would cut a link in half.
+            for link in PAGE_LINK.findall(re.sub(r"\\([_~*-])", r"\1", line)):
+                there.setdefault(file_key(link), f"{name} line {number}")
+    here = {}
+    for label, link in atlas_links(atlas):
+        here.setdefault(file_key(link), label)
+    return ([f"{label}: its link is not on the page" for key, label in here.items()
+             if key not in there and label != "source_of_truth"]  # a page need not link to itself
+            + [f"{place}: this link is not in the JSON" for key, place in there.items() if key not in here])
+
+
 def check_forbidden(value, terms):
     """Count hits by line number in the terms file. Printing the term would leak what it protects."""
     text = "\n".join(strings(value)).casefold()
@@ -237,15 +300,16 @@ def words(text):
 
 
 def route(atlas, query):
-    """Topics and hubs that share words with the task, best match first. Topics win ties: they settle a question."""
+    """What shares words with the task, best match first. Topics win ties: they settle a question."""
     asked, matches = words(query), []
-    for rank, key in enumerate(("topics", "hubs")):
+    for rank, key in enumerate(("topics", "projects", "hubs")):
         for _, entry in entries(atlas, key):
             if not isinstance(entry, dict):
                 continue
             keywords = entry.get("keywords")
             known = words(" ".join(str(word) for word in keywords)) if isinstance(keywords, list) else set()
-            score = 2 * len(asked & known) + len(asked & (words(entry.get("name")) | words(entry.get("question", ""))))
+            title = " ".join(str(entry.get(field, "")) for field in ("name", "question", "what"))
+            score = 2 * len(asked & known) + len(asked & words(title))
             if score:
                 matches.append((-score, rank, len(matches), key, entry))
     return [(key, entry) for _, _, _, key, entry in sorted(matches, key=lambda match: match[:3])]
@@ -255,8 +319,14 @@ def show_route(atlas, query, limit=3):
     matches = route(atlas, query)[:limit]
     if not matches:
         print(f"No match. Start at Home: {atlas.get('home')}")
+        if atlas.get("world_map"):
+            print(f"Not sure this is the right area? World map: {atlas['world_map']}")
         return 1
     for key, entry in matches:
+        if key == "projects":
+            print(f"{entry.get('name')} (a project: {entry.get('what')})")
+            print(f"  open its map, then work down:  {entry.get('map')}")
+            continue
         if key == "topics":
             primary, second = entry.get("primary") or {}, entry.get("second") or {}
             print(f"{entry.get('name')}: {entry.get('question')}")
@@ -271,30 +341,43 @@ def show_route(atlas, query, limit=3):
     return 0
 
 
-def page(atlas):
+def page(atlas, part="all"):
     """The map as a plain page. Some chat assistants read a Google Doc but not a JSON file."""
-    out = [f"# Atlas: {atlas['area']}", "",
-           f"Made from atlas.json, updated {atlas['updated']}. Change the JSON ({atlas['source_of_truth']}), then replace this page.", "",
-           f"Home: {atlas['home']}", f"Purpose: {atlas['purpose']}",
-           f"Facts record: {atlas['facts_record']}", f"Agent log: {atlas['agent_log']}"]
-    if atlas.get("read_first"):
-        out += ["", "## Read first", ""] + [f"{n}. {rule}" for n, rule in enumerate(atlas["read_first"], 1)]
-    if atlas.get("kept_out"):
-        out += ["", f"Not kept here: {atlas['kept_out']}"]
-    topics = [topic for _, topic in entries(atlas, "topics")]
-    if topics:
-        out += ["", "## Questions and the source that settles each"]
-    for topic in topics:
-        primary, second = topic["primary"], topic["second"]
-        out += ["", f"### {topic['question']}", "",
-                f"- Read first: {primary['link']} ({primary['read_depth']})",
-                f"- Opens with: {primary['opens_with']}",
-                f"- Then check: {second['link']} (opens with: {second['opens_with']})",
-                f"- Decided by {topic['owner']}. Last checked {topic['as_of']}. Refresh: {topic['refresh']}."]
-    out += ["", "## Places to look", ""]
-    out += [f"- {hub['name']}: {hub['link']} ({hub['owner']}, last checked {hub['as_of']})" for _, hub in entries(atlas, "hubs")]
+    out = [f"# Atlas: {atlas['area']}" if part != "topics" else f"# Topics and places: {atlas['area']}", ""]
+    if atlas.get("world_map"):
+        out += [f"You are here: World ({atlas['world_map']}) > {atlas['area']}", ""]
+    out += [f"Printed from atlas.json, updated {atlas['updated']}. From now on change this page first "
+            f"({atlas.get('topics_page') if part == 'topics' and atlas.get('topics_page') else atlas['source_of_truth']}), then atlas.json in the repo, in the same sitting."]
+    if part != "topics":
+        out += ["", f"Home: {atlas['home']}", f"Purpose: {atlas['purpose']}",
+                f"Facts record: {atlas['facts_record']}", f"Agent log: {atlas['agent_log']}"]
+        if atlas.get("topics_page"):
+            out += [f"Topics and places: {atlas['topics_page']}"]
+        if atlas.get("read_first"):
+            out += ["", "## Read first", ""] + [f"{n}. {rule}" for n, rule in enumerate(atlas["read_first"], 1)]
+        if atlas.get("kept_out"):
+            out += ["", f"Not kept here: {atlas['kept_out']}"]
+        if atlas.get("projects"):
+            out += ["", "## Projects, each with its own map", ""]
+            out += [f"- {project['name']}: {project['what']} Map: {project['map']}" for project in atlas["projects"]]
+    else:
+        out += ["", f"The projects are on the Atlas: {atlas['source_of_truth']}"]
+    if part != "projects":
+        topics = [topic for _, topic in entries(atlas, "topics")]
+        if topics:
+            out += ["", "## Questions and the source that settles each"]
+        for topic in topics:
+            primary, second = topic["primary"], topic["second"]
+            out += ["", f"### {topic['question']}", "",
+                    f"- Read first: {primary['link']} ({primary['read_depth']})",
+                    f"- Opens with: {primary['opens_with']}",
+                    f"- Then check: {second['link']} (opens with: {second['opens_with']})",
+                    f"- Decided by {topic['owner']}. Last checked {topic['as_of']}. Refresh: {topic['refresh']}."]
+        out += ["", "## Places to look", ""]
+        out += [f"- {hub['name']}: {hub['link']} ({hub['owner']}, last checked {hub['as_of']})"
+                for _, hub in entries(atlas, "hubs")]
     areas = atlas.get("other_areas")
-    if areas:
+    if areas and part != "topics":
         out += ["", "## Other areas, each with its own Atlas", ""] + [f"- {name}: {link}" for name, link in areas.items()]
     return "\n".join(out)
 
@@ -373,6 +456,16 @@ def load_json(path):
         raise Unreadable(f"{path}: {error}") from error
 
 
+def load_text(path):
+    try:
+        text = Path(path).read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError) as error:
+        raise Unreadable(f"{path}: {error}") from error
+    if not PAGE_LINK.search(text):
+        raise Unreadable(f"{path}: no links in it, so nothing would be compared; export the Doc as Markdown")
+    return text
+
+
 def load_rows(path, columns):
     """(sheet row number, cleaned row) pairs. Line breaks inside a cell are flattened so one row prints as one line."""
     try:
@@ -422,10 +515,12 @@ def run_check(args):
             found += more
         if args.drive_copy and load_json(args.drive_copy) != atlas:
             found.append("the repo copy and the Drive copy differ; Drive is the source of truth, so recopy it")
+        if args.page:
+            found += check_page(atlas, [(path, load_text(path)) for path in args.page])
         if args.forbid:
             found += check_forbidden(atlas, load_terms(args.forbid))
-    counts = [len(entries(atlas, key)) if isinstance(atlas, dict) else 0 for key in ("hubs", "topics")]
-    code = report(args.atlas, found, f"{counts[0]} hubs, {counts[1]} topics")
+    counts = [len(entries(atlas, key)) if isinstance(atlas, dict) else 0 for key in ("projects", "hubs", "topics")]
+    code = report(args.atlas, found, "{} projects, {} hubs, {} topics".format(*counts))
     if unchecked:
         print(f"- not in the sources file, so not compared: {', '.join(unchecked)}")
     return code
@@ -464,7 +559,21 @@ def selftest():
     expect("duplicate hubs are flagged", "duplicate link" in broken(lambda a: a["hubs"].append(a["hubs"][0])))
     expect("a future check date is flagged", "future" in broken(lambda a: a["hubs"][0].update(as_of="2026-02-01")))
     expect("wrong shapes do not crash", all(check_atlas(bad, today) for bad in (
-        [], {}, {"hubs": 3, "topics": {}}, {"hubs": [1], "topics": [None]}, {"other_areas": 5})))
+        [], {}, {"hubs": 3, "topics": {}}, {"hubs": [1], "topics": [None]}, {"other_areas": 5},
+        {"projects": 3}, {"projects": [None]}, {"projects": [{"name": 1, "what": 2, "keywords": 3, "map": 4}]})))
+
+    expect("a project with no map is flagged", "missing map" in broken(lambda a: a["projects"][0].pop("map")))
+    expect("a project map that is not a link is flagged",
+           "map is not an https link" in broken(lambda a: a["projects"][0].update(map="the maps folder")))
+    expect("a number on a project line is flagged",
+           "holds a number" in broken(lambda a: a["projects"][0].update(what="Lending, 12 tools out")))
+    expect("a status on a project line is flagged",
+           "extra field" in broken(lambda a: a["projects"][0].update(status="on track")))
+    expect("one project listed twice is flagged",
+           "duplicate name" in broken(lambda a: a["projects"].append(a["projects"][0])))
+    expect("an empty project list is flagged", "at least one" in broken(lambda a: a.update(projects=[])))
+    expect("a world map that is not a link is flagged",
+           "world_map" in broken(lambda a: a.update(world_map="the top one")))
 
     hub = atlas["hubs"][0]
     quiet = {hub["link"]: hub["as_of"]}
@@ -476,6 +585,19 @@ def selftest():
            "second: source changed" in " ".join(check_sources(atlas, {second: "2026-01-19"}, zone)[0]))
     text = page(atlas)
     expect("the page carries every link in the atlas", all(link in text for link in strings(atlas) if is_link(link)))
+    expect("a page printed from the atlas matches it", check_page(atlas, [("page", text)]) == [])
+    halves = [(part, page(atlas, part)) for part in ("projects", "topics")]
+    expect("the two half pages match it together", check_page(atlas, halves) == [])
+    expect("one half page alone does not", check_page(atlas, halves[:1]) != [])
+    doc = f"[Lending]({atlas['projects'][0]['map']}), then https://drive.example.com/tool-library/new-map."
+    expect("a link only on the page is flagged",
+           [item for item in check_page(atlas, [("page", text), ("doc", doc)])] == ["doc line 1: this link is not in the JSON"])
+    escaped = text.replace("https://drive.example.com/tool-library/lending-map", "https://docs.google.com/document/d/a\\_b/edit")
+    moved = json.loads(json.dumps(atlas))
+    moved["projects"][0]["map"] = "https://docs.google.com/document/d/a_b/edit?usp=sharing"
+    expect("an exported link with escaped characters still matches", check_page(moved, [("page", escaped)]) == [])
+    expect("a page that lost a project is flagged", check_page(
+        atlas, [("page", text.replace(atlas["projects"][0]["map"], ""))]) == ["project 1 map: its link is not on the page"])
     expect("the page says how to open every source",
            all(part["opens_with"] in text for _, t in entries(atlas, "topics") for part in (t["primary"], t["second"])))
     # 02:00 UTC on the 16th is still the 15th in New York, the day the hub was checked.
@@ -494,6 +616,21 @@ def selftest():
 
     best = route(atlas, "who has the ladder right now?")
     expect("a question routes to its topic", best and best[0][0] == "topics" and "loan" in best[0][1]["name"].lower())
+    best = route(atlas, "help plan the spring fair")
+    expect("project work routes to the project's map", best and best[0][0] == "projects")
+    flat = json.loads(json.dumps(atlas))
+    del flat["projects"], flat["world_map"], flat["topics_page"]
+    expect("a small area can skip projects and the world map",
+           check_atlas(flat, today) == [] and "## Projects" not in page(flat) and "You are here" not in page(flat))
+    templates = (here / "MAP_TEMPLATES.md").read_text(encoding="utf-8")
+    area_map = templates.split("## Area map (copy this)")[1].split("\n## ")[0]
+    expect("the area map to copy passes its own check",
+           check_page(atlas, [("area map", area_map), ("topics", page(atlas, "topics"))]) == [])
+    expect("a link in bold, in backticks or against a table edge is read whole",
+           [PAGE_LINK.findall(text) for text in ("**https://a.example/b**", "`https://a.example/b`", "|https://a.example/b|")]
+           == [["https://a.example/b"]] * 3)
+    expect("two published pages are two files",
+           not same_link("https://docs.google.com/document/d/e/one/pub", "https://docs.google.com/document/d/e/two/pub"))
     expect("a nonsense question has no route", route(atlas, "zebra quantum") == [])
 
     facts = load_rows(here / "facts.example.csv", FACT_COLUMNS)
@@ -535,6 +672,7 @@ def selftest():
 
     with tempfile.TemporaryDirectory() as folder:
         for name, text, reader in (("bad.json", "{", load_json), ("empty.txt", "# note\n", load_terms),
+                                   ("blank.md", "# Atlas\n", load_text),
                                    ("short.csv", "Fact\nx\n", lambda path: load_rows(path, FACT_COLUMNS)),
                                    ("wide.csv", "Fact\na,b\n", lambda path: load_rows(path, ("Fact",)))):
             path = Path(folder) / name
@@ -561,11 +699,15 @@ def main(argv=None):
     check.add_argument("--sources", help="JSON object of link to the source's last-modified time")
     check.add_argument("--zone", default="UTC", help="time zone the as_of dates are written in")
     check.add_argument("--drive-copy", help="the Atlas as just exported from Drive")
+    check.add_argument("--page", nargs="+", help="the readable Atlas page or pages, exported from Drive as Markdown")
     check.add_argument("--forbid", help="terms that belong to another area, one per line; keep this file out of git")
     find = commands.add_parser("route")
     find.add_argument("atlas")
     find.add_argument("task", nargs="+")
-    commands.add_parser("page").add_argument("atlas")
+    show = commands.add_parser("page")
+    show.add_argument("atlas")
+    show.add_argument("--part", choices=("all", "projects", "topics"), default="all",
+                      help="print the project list and the topics as two separate pages")
     facts = commands.add_parser("facts")
     facts.add_argument("csv")
     facts.add_argument("--max-age", type=int, default=35, help="days before a checked date counts as stale")
@@ -582,7 +724,7 @@ def main(argv=None):
                 raise Unreadable(f"{args.atlas}: run `check` first, the atlas has problems")
             if args.command == "route":
                 return show_route(atlas, " ".join(args.task))
-            print(page(atlas))
+            print(page(atlas, args.part))
             return 0
         if args.command == "facts":
             found, tally = check_facts(load_rows(args.csv, FACT_COLUMNS), date.today(), args.max_age)
