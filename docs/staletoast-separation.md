@@ -27,6 +27,27 @@ route to the same pages in StaleToast, preserving query strings and fragments.
 Readers without JavaScript retain the archived page and explicit links to the
 new owner. Workflow, prompt, starter and implementation pages remain here.
 
+### Check the return trip from an old catalog link
+
+A working redirect can still leave a reader at the top of a long list after
+they inspect a source. Test the whole trip in a browser with JavaScript enabled.
+Start at [Research](https://the-825.github.io/breadcrumbs/research.html) and
+repeat at [Repositories](https://the-825.github.io/breadcrumbs/repositories.html).
+
+1. Confirm the address now points to StaleToast. Choose a filter, sort by name
+   and type a search. Check that the address omits the typed words. An incoming
+   link that already contains a search still carries it through the redirect.
+2. Use Tab and Enter to open a profile. Use browser Back. Check the filter,
+   order, search and focus on the same profile link. Check that the original
+   source link still points to the source.
+3. In a local fixture, omit that record on the return request. Focus should
+   land on the results area, never on the next record by position. Expect a
+   polite count for a successful search and a separate error for a failed load.
+
+The [StaleToast catalog change](https://github.com/The-825/staletoast/pull/272)
+owns the browser regression. Keep the compatibility routes here and test the
+destination before changing the archived renderer.
+
 ## Consumer build
 
 Python 3.9 or newer, standard library only. `staletoast-consumer.json` pins one
