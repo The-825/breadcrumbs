@@ -142,6 +142,7 @@
     ],
     "I need a fillable copy of a worksheet from From Archivist to Architect": [
       "templates/workflow-worksheets/README.md",
+      "templates/workflow-worksheets/office-in-order-starter.md",
       "templates/workflow-worksheets/one-list-one-afternoon.md",
       "templates/workflow-worksheets/staff-time-calculator.md",
       "templates/workflow-worksheets/information-to-action-audit.md",
@@ -150,6 +151,8 @@
       "templates/workflow-worksheets/useful-staff-view.md",
       "templates/workflow-worksheets/mission-to-evidence-map.md",
       "templates/workflow-worksheets/continuity-test.md",
+      "templates/workflow-worksheets/run-receipt.md",
+      "templates/workflow-worksheets/practice-records.md",
       "templates/workflow-worksheets/sponsor-request.md"
     ],
     "I cannot tell whether my memory layer actually works": [
