@@ -50,12 +50,13 @@ Source revisions: `origin/main` `edbd117` (PR #239)
 
 ## What just landed
 
+- 2026-12-26: the site gets a front door, a Worksheets page and a light ground (D-100); its
+  pull request waits for the maintainer's approval.
 - 2026-12-25: layered Atlas, goal record, stop switch and two checks, #239 (D-98).
 - 2026-12-25: fillable book worksheets and the start page for new readers, #238 (D-96, D-97).
 - 2026-12-24: the shared memory starter, its guide and the working models, #236 (D-94). Six
   practices up front, with the four missing pieces, #235 (D-93). Five-part Home, #237 (D-95).
-- 2026-12-05 to 20: description card, #230 and #231. "Also from The 825" block, #232. Notes
-  that still described research writes, #233. Project continuity exercise, #234.
+- 2026-12-05 to 20: description card, "Also from The 825" block, continuity exercise, #230 to #234.
 
 ## Next steps (in order)
 

@@ -8,9 +8,16 @@ const workflowStatusLabels = {
   rejected: "Reviewed and rejected"
 };
 let workflowData = [];
-const workflowTitle = row => row.id === "WF-004" ? "Finish one piece and explain what comes next" : row.title;
+const workflowPlainTitles = {
+  "WF-001": "Give a newcomer one place to start",
+  "WF-002": "Keep AI memory in files you can correct",
+  "WF-003": "Give each kind of task its own rules",
+  "WF-004": "Finish one piece and explain what comes next",
+  "WF-005": "Carry an approved design into the build"
+};
+const workflowTitle = row => workflowPlainTitles[row.id] || row.title;
 const workflowWording = value => String(value).replaceAll("handoff", "progress note");
-const workflowTopic = value => value === "handoff" ? "Picking up the work" : value.replaceAll("-", " ");
+const workflowTopic = value => value === "handoff" ? "picking up the work" : value.replaceAll("-", " ");
 function workflowStatusLabel(state) { return workflowStatusLabels[state] || "Status not recorded"; }
 function workflowList(values) { return `<ul>${values.map(value => `<li>${workflowEscape(workflowWording(value))}</li>`).join("")}</ul>`; }
 function filterWorkflows(rows, query, topic) {
@@ -51,7 +58,7 @@ function renderWorkflows() {
   filters.textContent = active;
   filters.hidden = !active;
   document.querySelector("#workflow-empty").hidden = rows.length > 0;
-  document.querySelector("#workflow-cards").innerHTML = rows.map(row => `<article class="card workflow-card"><span class="evidence-badge">${workflowEscape(workflowStatusLabel(row.adoption_state))}</span><h2>${workflowEscape(workflowTitle(row))}</h2><p>${workflowEscape(row.problem)}</p><p class="note">${workflowEscape(row.categories.map(workflowTopic).join(" · "))}</p><a class="button secondary" href="#workflow=${encodeURIComponent(row.id)}">Read the workflow</a></article>`).join("");
+  document.querySelector("#workflow-cards").innerHTML = rows.map(row => `<article class="card workflow-card"><span class="evidence-badge">${workflowEscape(workflowStatusLabel(row.adoption_state))}</span><h2>${workflowEscape(workflowTitle(row))}</h2><p>${workflowEscape(row.problem)}</p><p class="topics">Topics: ${workflowEscape(row.categories.map(workflowTopic).join(", "))}</p><a class="button secondary" href="#workflow=${encodeURIComponent(row.id)}">Read the workflow</a></article>`).join("");
 }
 function resetWorkflowFilters() {
   const search = document.querySelector("#workflow-search");

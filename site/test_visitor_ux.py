@@ -13,10 +13,10 @@ import subprocess
 import unittest
 
 SITE = Path(__file__).resolve().parent
-NAV = ["Home", "Start here", "Workflows", "Prompts", "Book and essays", "StaleToast", "The 825"]
-CURRENT = {"index.html": "Home", "start.html": "Start here", "workflows.html": "Workflows",
-           "prompts.html": "Prompts", "papers.html": "Book and essays"}
-PRIMARY = ("index.html", "start.html", "papers.html", "workflows.html", "prompts.html")
+NAV = ["Home", "Start here", "Worksheets", "Workflows", "Prompts", "Book and essays", "StaleToast", "The 825"]
+CURRENT = {"index.html": "Home", "start.html": "Start here", "worksheets.html": "Worksheets",
+           "workflows.html": "Workflows", "prompts.html": "Prompts", "papers.html": "Book and essays"}
+PRIMARY = ("index.html", "start.html", "worksheets.html", "papers.html", "workflows.html", "prompts.html")
 BOOK = "https://the825.co/archivist-to-architect/"
 HARNESS = r'''
 const fs = require("fs"), vm = require("vm"), path = require("path");
@@ -208,6 +208,29 @@ class StaticTests(unittest.TestCase):
         self.assertIn("SESSION_STATE.md", page)
         self.assertIn("plain text files", page)
         self.assertIn("copying it does not create automatic memory", page)
+
+    def test_worksheets_page_lists_every_shipped_worksheet_and_repo_paths_resolve(self):
+        blob = "https://github.com/The-825/breadcrumbs/blob/main/"
+        links = parse("worksheets.html").links
+        for sheet in (SITE.parent / "templates/workflow-worksheets").glob("*.md"):
+            if sheet.name != "README.md":
+                self.assertIn(f"{blob}templates/workflow-worksheets/{sheet.name}", links)
+        for name in PRIMARY:
+            for url in parse(name).links:
+                if url.startswith(blob):
+                    self.assertTrue((SITE.parent / url[len(blob):].split("#")[0]).is_file(), (name, url))
+
+    def test_primary_pages_carry_share_tags_and_a_phone_menu(self):
+        for name in PRIMARY:
+            page = text(name)
+            url = "https://the-825.github.io/breadcrumbs/" + ("" if name == "index.html" else name)
+            self.assertIn(f'<link rel="canonical" href="{url}">', page)
+            self.assertIn('property="og:image"', page)
+            self.assertIn('popovertarget="site-menu"', page)
+            self.assertRegex(page, r'<nav id="site-menu"[^>]*popover>')
+
+    def test_code_blocks_wrap_so_phones_do_not_scroll_sideways(self):
+        self.assertRegex(text("app.css"), r"(?m)^pre \{[^}]*white-space: pre-wrap;")
 
     def test_every_local_link_and_script_resolves(self):
         for page in SITE.glob("*.html"):

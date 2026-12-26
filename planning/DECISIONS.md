@@ -856,3 +856,8 @@ Source: Maintainer direction of 2026-12-25 for a full continuity sweep. The pull
 Ruling: `AGENTS.md` carries a generated list of every decision in force, and `CLAUDE.md` imports it, so each coding tool loads it without being asked. An agent PR merges only when its body quotes the text of a decision in this ledger that is still in force and says how it shaped the work. `scripts/decisions_in_hand.py` makes the list and checks both. It runs this repo and is not yet a kit template. This narrows D-12: a pull request that adds or retires a ruling now changes `AGENTS.md`, so it needs the approval label.
 Why: An instruction to go and read a file is easy to skip, and nothing showed whether it had been followed. The check proves a real entry was opened, not that it was understood, so a reviewer still judges whether it fits.
 Source: Maintainer direction of 2026-12-25.
+
+## D-100 · 2026-12-26 · The site opens as a front door on a paper ground
+Ruling: The public site leads with what Breadcrumbs is and a choice by reader: a recurring task, the book, the memory method, or agents on a codebase. A Worksheets page joins the navigation and routes to every shipped worksheet by the problem it solves. Pages read as dark ink on paper, with forest kept for the header, front-page band and footer. The palette and type of D-37 stay, and both paths of D-71 stay.
+Why: The site opened with an exercise before saying what it was, never mentioned the worksheets, and scrolled sideways on a phone.
+Source: Maintainer request of 2026-12-26 to improve this site the way the825.co was improved. The pull request waits for the maintainer's approval.

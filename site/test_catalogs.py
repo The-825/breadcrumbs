@@ -28,7 +28,7 @@ class CatalogTests(unittest.TestCase):
         for href in links.hrefs:
             if href.startswith("#"):
                 continue
-            if href.startswith("https://github.com/The-825/breadcrumbs/"):
+            if href.startswith("https://github.com/The-825/breadcrumbs/") and "/main/" in href:
                 relative = href.split("/main/", 1)[1]
                 target = SITE.parent / relative
             elif href.startswith("https://"):
