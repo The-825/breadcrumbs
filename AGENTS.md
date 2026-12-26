@@ -133,4 +133,5 @@ entries that touch your work before you start. The ledger wins if the two differ
 - D-98 (2026-12-25): The shared memory gets layers, and the kit catches up with current practice
 - D-99 (2026-12-25): Decisions are handed over at the start, and a PR names the one it relied on
 - D-100 (2026-12-26): The site opens as a front door on a paper ground
+- D-101 (2026-12-26): Three more book worksheets ship in the kit
 <!-- decisions in force: end -->
