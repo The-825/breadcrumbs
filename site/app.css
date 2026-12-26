@@ -229,7 +229,11 @@ footer li a { display: inline-flex; align-items: center; min-height: 44px; }
     nav[popover]:popover-open { position: absolute; inset: 71px 0 auto 0; width: 100%; display: grid; gap: 0; padding: .5rem 1.25rem 1rem; background: var(--forest); border-bottom: 3px solid var(--gold); }
     nav[popover]:popover-open a { padding: .4rem 0; font-size: 1.05rem; }
   }
-  header { position: static; }
+  header, .controls { position: static; }
+}
+@media (min-width: 1021px) {
+  /* A phone menu left open while the window grows sits under the header, not on the brand. */
+  nav[popover]:popover-open { position: fixed; inset: 71px 0 auto 0; justify-content: center; padding: .5rem; background: var(--forest); }
 }
 @media (max-width: 700px) {
   .doors, .lookup > div { grid-template-columns: minmax(0, 1fr); }
