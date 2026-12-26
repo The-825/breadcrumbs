@@ -28,8 +28,8 @@ as dark ink on paper, with forest kept for the header, the front-page band and t
 
 ## Shape and interaction
 
-- The one decorative element is the trail of dots on the front-page note. It marks the
-  four lines a note needs, so keep it there and nowhere else.
+- The one decorative element is the trail of dots. It marks the four lines of the
+  front-page note and leads the intro clip and its cover. Keep it to those places.
 - The front page gives the shared memory first, then what grew from it. Lookup rows start
   from the reader's problem, then name the file that answers it.
 - Corners are restrained rather than pill-heavy.
