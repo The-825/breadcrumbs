@@ -1,0 +1,36 @@
+# Shows on an agent PR whether its body names the decision it relied on (D-99).
+# This is an early notice and a wake-up call, not the lock: it runs the PR's own copy of the
+# checker, so a PR could change it. automerge.yml asks the same question with main's copy
+# before it merges, and starts again when this run passes.
+name: Relied on
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: relied-on-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  relied-on:
+    name: Relied on
+    if: >-
+      !github.event.pull_request.draft
+      && (startsWith(github.head_ref, 'claude/') || startsWith(github.head_ref, 'codex/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # The merge commit and its parents. The first parent is the base branch, whose ledger counts.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check what the PR relied on
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: printf '%s' "$PR_BODY" | python3 scripts/decisions_in_hand.py --receipt --ledger-ref HEAD^1

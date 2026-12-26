@@ -851,3 +851,8 @@ Source: Maintainer direction of 2026-12-25 to cover how to use this repo for som
 Ruling: The Drive Atlas starter becomes layered: a map of everything, a map for each area and each project, a readable Atlas page that is changed first, and a JSON copy checked against it. When a map and the file it points to disagree, the file wins. The kit gains shared notes and whiteboard pages, a goal record, a stop switch (pattern only), a silent-catch guard and a secret scan. Whatever is young or pattern-only says so where a reader meets it.
 Why: The starter showed one flat list of topics, which stops working once there are several projects, and a sweep of the kit found four practices in daily use that a reader could not copy.
 Source: Maintainer direction of 2026-12-25 for a full continuity sweep. The pull request waits for the maintainer's approval.
+
+## D-99 · 2026-12-25 · Decisions are handed over at the start, and a PR names the one it relied on
+Ruling: `AGENTS.md` carries a generated list of every decision in force, and `CLAUDE.md` imports it, so each coding tool loads it without being asked. An agent PR merges only when its body quotes the text of a decision in this ledger that is still in force and says how it shaped the work. `scripts/decisions_in_hand.py` makes the list and checks both. It runs this repo and is not yet a kit template. This narrows D-12: a pull request that adds or retires a ruling now changes `AGENTS.md`, so it needs the approval label.
+Why: An instruction to go and read a file is easy to skip, and nothing showed whether it had been followed. The check proves a real entry was opened, not that it was understood, so a reviewer still judges whether it fits.
+Source: Maintainer direction of 2026-12-25.

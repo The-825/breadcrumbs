@@ -13,7 +13,8 @@ each file is currently carrying.
 
 | File | Class | budget_lines | Notes |
 |---|---|---:|---|
-| `CLAUDE.md` | kernel | 220 | Binding rules plus the repo map. Reference detail routes to docs/. |
+| `CLAUDE.md` | kernel | 226 | Binding rules plus the repo map. Reference detail routes to docs/. Raised from 220 to load `AGENTS.md` and to state how its decision list is kept current. |
+| `AGENTS.md` | router | 170 | Router plus one generated line per decision in force, loaded by every coding tool. Grows by a line per ruling; supersede old rulings before raising it. |
 | `SESSION_STATE.md` | handoff | 90 | Rolling handoff; refreshed on checkpoint, never accumulated. |
 | `llms.txt` | router | 152 | The agent-facing map. Route by problem, one line per destination. Raised from 130 to route the memory desk, the single-file templates, and the intake example, which had no route. Raised from 140 to route the second-family review, `/verify-change`, the principles pages and the system rubric. Raised from 144 to route the Drive Atlas starter, its guide and the working models. Raised from 149 to route the goal record, the stop switch, and the two checks for leaked keys and swallowed errors. |
 

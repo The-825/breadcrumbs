@@ -8,18 +8,18 @@
 Last refreshed: 2026-12-25 by Claude Code
 Checkpoint status: partly verified (main, PRs, issues and the decisions ledger checked 2026-12-25; "Carried forward" items were not re-checked)
 Owning repository: `The-825/breadcrumbs`
-Source revisions: `origin/main` `de35261` (PR #238)
+Source revisions: `origin/main` `edbd117` (PR #239)
 
 ## Recovery pointer
 
-- Owning record: the continuity sweep PR (D-98). It
+- Owning record: the decisions hand-over PR (D-99). It
   waits for the maintainer's approval; no agent labels it.
 - Next action: answer its review, then start from the open issue list below. Confirm with
   the maintainer before touching anything not listed.
 
 ## Current state
 
-- Open PRs on 2026-12-25: none before the sweep. Open issues: #185 (four
+- Open PRs on 2026-12-25: none before the hand-over PR. Open issues: #185 (four
   preserved documentation drafts), #147 (consumer merge-gate audit) and #39 (docketed,
   scheduled inward discovery).
 - The README leads with the shared memory in Drive (D-94), the Home template has five
@@ -50,6 +50,7 @@ Source revisions: `origin/main` `de35261` (PR #238)
 
 ## What just landed
 
+- 2026-12-25: layered Atlas, goal record, stop switch and two checks, #239 (D-98).
 - 2026-12-25: fillable book worksheets and the start page for new readers, #238 (D-96, D-97).
 - 2026-12-24: the shared memory starter, its guide and the working models, #236 (D-94). Six
   practices up front, with the four missing pieces, #235 (D-93). Five-part Home, #237 (D-95).
@@ -58,8 +59,8 @@ Source revisions: `origin/main` `de35261` (PR #238)
 
 ## Next steps (in order)
 
-1. Teaching agents to open the map at the start of a session is being worked out in use
-   first. Add it here once it has held up, not before.
+1. This repo now hands its decisions to agents and checks what a PR relied on (D-99).
+   Offer it as a kit template once it has held up in use, not before.
 2. Anything outside this repo that read `docs/jarvis-workflow-routing.json` or
    `jarvis_routes` needs the new names (`docs/workflow-routing.json`, `route_ids`).
    A search of the other portfolio repos on 2026-12-01 found no remaining readers in the

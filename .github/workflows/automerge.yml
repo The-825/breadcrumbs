@@ -17,13 +17,14 @@
 # a new CI run, so without it a PR whose checks
 # went green before the operator applied the label would sit unmerged until
 # a hand-merge. workflow_dispatch is the manual recovery path (see below).
+# "Relied on" (relied-on.yml) also completes here, so fixing a PR body wakes the gate.
 # All paths run the SAME considerPR() gate. Read
 # ci-kit/workflows/AUTOMERGE_GOTCHAS.md before touching the constants below.
 name: Auto-merge agent PRs
 
 on:
   workflow_run:
-    workflows: ["CI", "Merge gate signal"]   # must match ci.yml `name:`
+    workflows: ["CI", "Relied on", "Merge gate signal"]   # must match each workflow's `name:`
     types: [completed]
   # GitHub blocks pull_request_target in public repositories from
   # 2026-12-02, so the ready and labeled transitions reach this gate through
@@ -235,6 +236,24 @@ jobs:
               throw error;
             };
 
+            // D-99: the PR body must name a decision in force that it relied on. This
+            // runs main's checker against main's ledger, on the body just read, so a
+            // PR cannot loosen it. The "Relied on" run on the PR is only an early notice.
+            // Any failure, a missing or broken checker included, means no merge.
+            const saysWhatItReliedOn = (pr) => {
+              const { execFileSync } = require("child_process");
+              try {
+                execFileSync("python3", ["scripts/decisions_in_hand.py", "--receipt"],
+                  { encoding: "utf-8", input: pr.body || "" });
+                return true;
+              } catch (e) {
+                const why = String(e.stdout || e.message).trim();
+                if (e.status === 1 && e.stdout) core.info(`PR #${pr.number}: ${why}`);
+                else core.warning(`PR #${pr.number}: could not check what it relied on, so it was not merged. ${why}`);
+                return false;
+              }
+            };
+
             // Apply the same guards (non-draft, open, agent branch, operator
             // label when required, all required checks green on head SHA)
             // and merge. Shared by both event paths so the gate stays
@@ -264,6 +283,7 @@ jobs:
                 core.info(`PR #${pr.number} head ${pr.head.ref} not an agent branch; skipping.`);
                 return;
               }
+              if (!saysWhatItReliedOn(pr)) return;
               if (REQUIRE_LABEL) {
                 // A missing labels array counts as unlabeled: fail closed.
                 // A label that predates the current head counts as absent.

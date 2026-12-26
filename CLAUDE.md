@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+@AGENTS.md
+
 > Resuming work? Resolve the owning checkout, then read
 > [`SESSION_STATE.md`](SESSION_STATE.md) at the repo root FIRST as the candidate
 > handoff. Read this file completely, then verify repository identity, branch,
@@ -91,7 +93,7 @@ the maintainer first.
 - PR titles carry intent tags: `feat:` / `fix:` / `docs:` / `chore:` / `refactor:` /
   `test:` / `ci:`.
 - PR body template: **Summary / Test plan / What's NOT in scope.** The last section is
-  what keeps scope honest.
+  what keeps scope honest. The body also needs a `Relied on:` line (form in `AGENTS.md`).
 - One concern per PR: a content addition OR repo infrastructure, not both.
 - **"Ship it" is the release instruction, tiered by diff.** A PR whose changed
   files are ALL in the safe set (`docs/`, `checklists/`, `README.md`, the decisions
@@ -121,7 +123,9 @@ Source: <where it landed>
 ```
 
 Superseded decisions stay in the ledger with a "Superseded by D-<n>" line added. Never
-silently rewrite an entry. The general pattern is
+silently rewrite an entry. After any ledger change run
+`python3 scripts/decisions_in_hand.py --write`; CI fails while the list in `AGENTS.md`
+is behind. That file is not in the safe set, so a new or retired ruling waits for "ship it". The general pattern is
 [`docs/decision-capture.md`](docs/decision-capture.md); the template is
 [`templates/DECISIONS_TEMPLATE.md`](templates/DECISIONS_TEMPLATE.md).
 

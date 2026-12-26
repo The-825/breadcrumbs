@@ -41,11 +41,13 @@ async function scenario(ref, draft, labeled, moveHead, mergeErrorStatus = null,
   let mergeCalls = 0;
   let mergeTried = false;
   let postGets = 0;
+  const receipts = [];
   const sleeps = [];
   const pr = {
     number: 12, draft, state: 'open',
     base: { ref: baseRef, repo: { full_name: 'The-825/breadcrumbs' } },
     head: { ref, sha: currentHead, repo: { full_name: headRepo } },
+    body: opts.body === undefined ? 'the body' : opts.body,
     labels: labeled ? [{ name: opts.label || 'greenlight' }] : [],
   };
   const github = {
@@ -108,8 +110,10 @@ async function scenario(ref, draft, labeled, moveHead, mergeErrorStatus = null,
   const context = { repo: { owner: 'The-825', repo: 'breadcrumbs' },
     eventName: 'workflow_run', payload: { workflow_run: { pull_requests: [{ number: 12 }] } } };
   const runtimeRequire = name => {
-    if (name === 'child_process') return { execFileSync: () => {
-      throw new Error('GATED');
+    if (name === 'child_process') return { execFileSync: (cmd, args, options) => {
+      if (args[0] !== 'scripts/decisions_in_hand.py') throw new Error('GATED');
+      receipts.push([args.slice(1).join(' '), options.input]);
+      if (opts.receiptError) throw opts.receiptError;
     } };
     if (name === 'fs') return { writeFileSync: () => {} };
     // Injected instant delay: records requested waits, never really waits.
@@ -125,7 +129,7 @@ async function scenario(ref, draft, labeled, moveHead, mergeErrorStatus = null,
     e.sleeps = sleeps;
     throw e;
   }
-  return { merged, attemptedSha, warnings, mergeCalls, sleeps };
+  return { merged, attemptedSha, warnings, mergeCalls, sleeps, receipts };
 }
 
 const SAME = 'sha-checked';
@@ -202,8 +206,29 @@ async function reconciliation() {
   expectFail('500 with merged state', await outcome(500, 'server', [MERGED]), 500, 0);
 }
 
+// Only this repository's own gate asks what the PR relied on (D-99); the kit's template does not.
+async function reliedOn() {
+  const ask = (opts) => scenario('claude/example', false, true, false, null,
+    DEFAULT_TIMELINE, 'The-825/breadcrumbs', 'main', opts);
+  const good = await ask({});
+  if (!good.merged || JSON.stringify(good.receipts) !== '[["--receipt","the body"]]')
+    throw new Error('the gate did not check the body it had just read');
+  if ((await ask({ body: null })).receipts[0][1] !== '') throw new Error('an empty body was not checked');
+  const refusal = Object.assign(new Error('exit 1'), { status: 1, stdout: 'no decision named' });
+  const broken = Object.assign(new Error('exit 2'), { status: 2, stdout: '' });
+  const crashed = Object.assign(new Error('exit 1'), { status: 1, stdout: '' });
+  for (const [name, receiptError, warnings] of [
+    ['refused', refusal, 0], ['broken', broken, 1], ['crashed', crashed, 1],
+    ['no python', new Error('spawn python3 ENOENT'), 1]]) {
+    const result = await ask({ receiptError });
+    if (result.merged || result.attemptedSha !== null) throw new Error(`${name}: merged without a receipt`);
+    if (result.warnings !== warnings) throw new Error(`${name}: warnings ${result.warnings}`);
+  }
+}
+
 (async () => {
   await reconciliation();
+  if (process.argv[2] === 'relied-on') await reliedOn();
   for (const opts of [
     {label:'ship-it', missingCheck:true},
     {label:'ship-it', checkStatus:'in_progress'},
@@ -295,6 +320,8 @@ class AutoMergeContractTests(unittest.TestCase):
                 self.assertNotIn("pull_request_target:", source)
                 self.assertNotIn("  pull_request:\n", source)
                 self.assertIn('"Merge gate signal"]', source)
+                if workflow.is_relative_to(ROOT / ".github"):
+                    self.assertIn('workflows: ["CI", "Relied on", "Merge gate signal"]', source)
                 self.assertIn('context.eventName === "workflow_run"', source)
 
     def test_signal_workflow_is_unprivileged(self):
@@ -312,8 +339,9 @@ class AutoMergeContractTests(unittest.TestCase):
     def test_merge_paths_bind_checked_sha(self):
         for workflow in WORKFLOWS:
             with self.subTest(workflow=workflow):
+                own = ["relied-on"] if workflow.is_relative_to(ROOT / ".github") else []
                 subprocess.run(
-                    ["node", "-e", HARNESS, str(workflow)],
+                    ["node", "-e", HARNESS, str(workflow), *own],
                     cwd=ROOT, check=True, capture_output=True, text=True,
                 )
 
