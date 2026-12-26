@@ -30,7 +30,8 @@ as dark ink on paper, with forest kept for the header, the front-page band and t
 
 - The one decorative element is the trail of dots on the front-page note. It marks the
   four lines a note needs, so keep it there and nowhere else.
-- Doors and rows start from the reader's problem, then name the file that answers it.
+- The front page gives the shared memory first, then what grew from it. Lookup rows start
+  from the reader's problem, then name the file that answers it.
 - Corners are restrained rather than pill-heavy.
 - The phone menu is a native popover and needs no script. Without popover support every
   link stays visible.
