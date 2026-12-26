@@ -50,8 +50,8 @@ Source revisions: `origin/main` `edbd117` (PR #239)
 
 ## What just landed
 
-- 2026-12-26: the site gets a front door, a Worksheets page and a light ground (D-100); its
-  pull request waits for the maintainer's approval.
+- 2026-12-26: the site leads with the shared memory, adds a Worksheets page and a light
+  ground, #241 (D-100). The remade intro clip waits for the maintainer's approval.
 - 2026-12-25: layered Atlas, goal record, stop switch and two checks, #239 (D-98).
 - 2026-12-25: fillable book worksheets and the start page for new readers, #238 (D-96, D-97).
 - 2026-12-24: the shared memory starter, its guide and the working models, #236 (D-94). Six
