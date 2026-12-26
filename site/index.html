@@ -4,118 +4,171 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Breadcrumbs | Free companion to From Archivist to Architect</title>
-  <meta name="description" content="Breadcrumbs is the free companion to From Archivist to Architect by Mr. Jovan Smith: checklists, templates, skills, workflow guides and prompts for building information systems other people can trust.">
-  <link rel="stylesheet" href="app.css?v=20261126-1">
+  <meta name="description" content="A shared memory for work you do with AI: short notes in one place that every new session can read, so it starts from the same context. With workflows, prompts and the worksheets for From Archivist to Architect by Mr. Jovan Smith.">
+  <link rel="canonical" href="https://the-825.github.io/breadcrumbs/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#1b4332">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Breadcrumbs">
+  <meta property="og:title" content="Breadcrumbs | Free companion to From Archivist to Architect">
+  <meta property="og:description" content="A shared memory for work you do with AI: short notes in one place that every new session can read, so it starts from the same context. With workflows, prompts and the worksheets for From Archivist to Architect by Mr. Jovan Smith.">
+  <meta property="og:url" content="https://the-825.github.io/breadcrumbs/">
+  <meta property="og:image" content="https://the-825.github.io/breadcrumbs/media/breadcrumbs-intro-poster.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="app.css?v=20261226-1">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header><div class="nav"><a class="brand" href="index.html">Bread<span>crumbs</span></a><nav aria-label="Primary"><a aria-current="page" href="index.html">Home</a><a href="start.html">Start here</a><a href="workflows.html">Workflows</a><a href="prompts.html">Prompts</a><a href="papers.html">Book and essays</a><a href="https://the-825.github.io/staletoast/">StaleToast</a><a href="https://the825.co/">The 825</a></nav></div></header>
-  <main id="main">
-    <section class="hero compact">
-      <div>
-        <p class="eyebrow">The free companion</p>
-        <h1>Continue the project without repeating the brief.</h1>
-        <p>Give each session a job and a common map. A builder resumes a feature, a reviewer checks the change, and you steer both from one conversation. <a href="#portal-example">Try the portal example.</a></p>
-        <p class="lede"><em>From Archivist to Architect: A Practitioner's Field Guide to Building Better Information Systems</em>, by Mr. Jovan Smith, explains the architecture and the reasoning. Breadcrumbs is its free companion: checklists, templates, skills, workflow guides and prompts you can copy and adapt. You do not need to buy the book to use anything here.</p>
-        <div class="actions"><a class="button" href="start.html">Pick up where you left off</a><a class="button secondary" href="https://the825.co/archivist-to-architect/">About the book</a><a class="button secondary" href="https://the825.co/archivist-to-architect/#companion">The book's companion section</a></div>
-        <p>Free, MIT-licensed. No account required. Copy the files into a repository you own.</p>
+  <header><div class="nav"><a class="brand" href="index.html">Bread<span>crumbs</span></a><button class="menu" type="button" popovertarget="site-menu">Menu</button><nav id="site-menu" aria-label="Primary" popover><a aria-current="page" href="index.html">Home</a><a href="start.html">Start here</a><a href="worksheets.html">Worksheets</a><a href="workflows.html">Workflows</a><a href="prompts.html">Prompts</a><a href="papers.html">Book and essays</a><a href="https://the-825.github.io/staletoast/">StaleToast</a><a href="https://the825.co/">The 825</a></nav></div></header>
+  <main id="main" class="home">
+    <section class="hero-band">
+      <div class="hero-inner">
+        <div>
+          <h1>A small trail back to the whole picture.</h1>
+          <p>Breadcrumbs is a shared memory for work you do with AI. You keep short notes in one place you own. Have every new session read the same notes, and it starts from the same context and can see where the work last stood.</p>
+          <div class="actions"><a class="button" href="start.html">Start the shared memory</a><a class="button secondary" href="#grew-title">See what grew from it</a></div>
+          <p class="fine">The name comes from Hansel and Gretel, who dropped a trail so they could find the way home. Here each crumb is a short note that points to the full decision, source or next step.</p>
+        </div>
+        <section class="crumb-note" aria-labelledby="note-title">
+          <h2 id="note-title">Where we left off</h2>
+          <dl>
+            <div><dt>Task</dt><dd>Update the volunteer sign-up guide.</dd></div>
+            <div><dt>Status</dt><dd>The draft is in signup-guide.md. Nobody has reviewed it.</dd></div>
+            <div><dt>Decision</dt><dd>Use the shared form, not email. The reason is in decisions.md, entry 3.</dd></div>
+            <div><dt>Next step</dt><dd>Check steps 1 to 4 against the live form, then ask a second person to review.</dd></div>
+          </dl>
+        </section>
       </div>
-      <figure class="clip">
-        <video controls preload="none" playsinline width="1920" height="1080" poster="media/breadcrumbs-intro-poster.jpg" aria-describedby="clip-caption"><source src="media/breadcrumbs-intro.mp4" type="video/mp4"></video>
-        <figcaption id="clip-caption">A 20 second look at what Breadcrumbs holds. No sound.</figcaption>
-      </figure>
+    </section>
+
+    <div class="wrap">
+    <section class="section" aria-labelledby="memory-title">
+      <h2 id="memory-title">The core: one shared memory</h2>
+      <div class="two-up">
+        <div>
+          <p class="lede">Keep short notes in files you own, in one place every session can reach. Each one points to a decision, a source or the next step instead of retelling the whole story. The method is called <strong>Cue-placement memory</strong>.</p>
+          <p>One project folder is enough to start. If you use more than one assistant, <a href="https://github.com/The-825/breadcrumbs/blob/main/docs/drive-at-the-center.md">keep the memory in your own Drive</a>, where each of them can read it.</p>
+          <ol>
+            <li>Open a fresh session with your project folder selected.</li>
+            <li>Ask it to read the note and tell you the task, the proof behind its status, what is uncertain and the next step.</li>
+            <li>Compare the answer with your note. If it guesses, fix the note and ask again.</li>
+          </ol>
+          <p class="note">The tool has to be told to read the notes. Writing a file does not create automatic memory, and a plausible answer is not proof the file was read.</p>
+          <p><a href="start.html">Follow the full walkthrough</a>. <a href="https://github.com/The-825/breadcrumbs/blob/main/docs/breadcrumbs-whitepaper.md">Read the White Paper</a> for the reasoning.</p>
+        </div>
+        <figure class="clip">
+          <video controls preload="none" playsinline width="1920" height="1080" poster="media/breadcrumbs-intro-poster.jpg" aria-describedby="clip-caption"><source src="media/breadcrumbs-intro.mp4" type="video/mp4"></video>
+          <figcaption id="clip-caption">A 20 second look at what Breadcrumbs holds. No sound.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="grew-title">
+      <h2 id="grew-title">What grew from it</h2>
+      <p class="lede">The same habit, a short trail that leads to the bigger thing, now covers more than memory.</p>
+      <div class="doors">
+        <article class="door">
+          <h3>Workflow guides and prompts</h3>
+          <p class="who">For repeat work you do with AI.</p>
+          <p>Each guide has steps, a small example and its limits. Each prompt names its inputs and a check for the answer.</p>
+          <a href="workflows.html">Read a workflow guide</a>
+        </article>
+        <article class="door">
+          <h3>I am reading the book</h3>
+          <p class="who">For readers of <em>From Archivist to Architect</em>.</p>
+          <p>The nine worksheets from the book are here as copies you can fill in, which an ebook page will not let you do.</p>
+          <a href="worksheets.html#book-worksheets">Open the book's worksheets</a>
+        </article>
+        <article class="door">
+          <h3>Fix a task that keeps eating time</h3>
+          <p class="who">For staff and program teams. No code.</p>
+          <p>Pick one list, report or handoff. A one-page worksheet helps you see where it slows down and what to change first.</p>
+          <a href="worksheets.html">Browse the worksheets</a>
+        </article>
+        <article class="door">
+          <h3>Run AI agents on a codebase</h3>
+          <p class="who">For developers and analysts.</p>
+          <p>Copy the rules file, the decisions log and the merge checks. Then add practices for the problems you actually hit.</p>
+          <a href="https://github.com/The-825/breadcrumbs/#steal-this-start-in-one-afternoon">See the five starting files</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="lookup-title">
+      <h2 id="lookup-title">Find it by the problem you have</h2>
+      <dl class="lookup">
+        <div><dt>Each AI assistant only knows what I told that one.</dt><dd><a href="https://github.com/The-825/breadcrumbs/blob/main/docs/drive-at-the-center.md">Put the shared memory in your own Drive</a>, where any assistant you connect can read it. <a href="https://github.com/The-825/breadcrumbs/blob/main/templates/drive-atlas/README.md">Copy the starter pages</a>.</dd></div>
+        <div><dt>I do not know how to ask for this.</dt><dd><a href="prompts.html">Copy a prompt</a> with its inputs named and a check for the answer.</dd></div>
+        <div><dt>I want to see how a whole workflow goes.</dt><dd><a href="workflows.html">Read a workflow guide</a> with steps, a small example and its limits.</dd></div>
+        <div><dt>“Done” turns out not to be done.</dt><dd><a href="https://github.com/The-825/breadcrumbs/blob/main/templates/commands/verify-change.md">Verify the change</a>: run it, try to break it, and report what ran.</dd></div>
+        <div><dt>The author keeps missing their own mistakes.</dt><dd><a href="https://github.com/The-825/breadcrumbs/blob/main/docs/second-family-review.md">Get a second review</a> from a different family of AI model.</dd></div>
+        <div><dt>The next session starts from an old handoff.</dt><dd><a href="https://github.com/The-825/breadcrumbs/blob/main/templates/HANDOFF_PACKET_TEMPLATE.md">Send one dated handoff packet</a> that says what to check again.</dd></div>
+        <div><dt>An agent runs on a schedule and I need limits.</dt><dd><a href="https://github.com/The-825/breadcrumbs/blob/main/playbook/unattended-agent-contract.md">Write its contract</a>, with a closed list of files it may change.</dd></div>
+        <div><dt>I have never used GitHub.</dt><dd><a href="https://github.com/The-825/breadcrumbs/blob/main/docs/new-to-github.md">Start here</a> to read, copy or download a file with no account.</dd></div>
+      </dl>
     </section>
 
     <section class="section" aria-labelledby="portal-example">
-      <h2 id="portal-example">One portal, two sessions, one change of direction</h2>
-      <p>Try this fictional exercise with two AI sessions and a shared file. Give one session the builder role and the other the reviewer role. If a session lacks file access, have it identify what it needs. The exercise uses your own tools for file access and coordination.</p>
-      <h3>Give them the same map</h3>
-      <p><a href="portal-progress-note.md" download>Download the one-page progress note</a>. It includes the sample source, both roles, a blank turn record and the pickup check. The outcomes below are criteria to test.</p>
-      <pre>Goal: Visitors can tell which requests need review.
+      <h2 id="portal-example">Try it: one portal, two sessions, one change of direction</h2>
+      <p>This made-up exercise shows the method under a little pressure. One AI session builds, a second one reviews, and you change your mind halfway through. It uses your own tools for file access. If a session cannot open the files, have it say what it needs.</p>
+      <p><a class="button secondary" href="portal-progress-note.md" download>Download the one-page progress note</a></p>
+      <p>The note includes the sample source, both roles, a blank turn record and the pickup check.</p>
+      <details class="reference">
+        <summary>Read the exercise step by step</summary>
+        <h3>1. Give both sessions the same map</h3>
+        <pre>Goal: Visitors can tell which requests need review.
 Roadmap: Clarify the status label, then review the saved change.
 Source: portal.html, the existing status element shown below.
 Current direction: Keep the layout. Clarify the pending label.
 Builder: Edit the existing element. Record the revision and next owner.
 Reviewer: Inspect that revision and record the wording you found.
 Checkpoint: The label reads Pending. The builder goes first.</pre>
-      <p>Save this fictional source as <code>portal.html</code>:</p>
-      <pre><code>&lt;span class="status"&gt;Pending&lt;/span&gt;</code></pre>
-      <h3>Say “Continue” to each session</h3>
-      <p>The builder edits the label and records the revision. The reviewer reads that revision, checks the class and element stayed the same, and reports the actual wording. A reviewer waiting for a saved change identifies the dependency.</p>
-      <h3>Give the coordinator one new instruction</h3>
-      <p>“Use Waiting for review as the exact label. Keep the layout.” Have the coordinator update the map and reopen the review. Give a fresh builder session its role and access to the map, then say “Continue.” Once it saves the edit, tell the reviewer “Continue.”</p>
-      <p>A successful pickup leaves the revised wording in the original file, a review tied to that version, and the next step in the map. Count every time you had to repeat the decision, identify the file again or redirect a session. Those moments show where the map needs work.</p>
-      <p><a href="start.html">Build a handoff for your own project</a></p>
-    </section>
-
-    <section class="section" aria-labelledby="paths-title">
-      <p class="eyebrow">Choose your path</p>
-      <h2 id="paths-title">Two ways in.</h2>
-      <div class="path-grid">
-        <article class="card">
-          <h3>I am reading the book</h3>
-          <p>Apply it with free resources. Pick one recurring task, write down the problem, then copy the resource that fits.</p>
-          <ul>
-            <li><a href="https://github.com/The-825/breadcrumbs/tree/main/checklists">Checklists</a> for pre-push checks, pull requests and drift sweeps</li>
-            <li><a href="https://github.com/The-825/breadcrumbs/tree/main/templates">Templates</a> for progress notes, decisions and rules files</li>
-            <li><a href="https://github.com/The-825/breadcrumbs/tree/main/skills">Skills</a>, paste-able rule sets for your own rules file</li>
-          </ul>
-          <p>The book gives the architecture and the reasons. These files give you a place to start.</p>
-        </article>
-        <article class="card">
-          <h3>I want the memory method</h3>
-          <p>Explore how short, scoped notes keep work moving between sessions, then try a small example.</p>
-          <ul>
-            <li><a href="start.html">Start here</a>: one progress note and a fresh-session check</li>
-            <li><a href="workflows.html">Workflow guides</a>, each with a small example and a completion check</li>
-            <li><a href="prompts.html">Prompt library</a> with named inputs and result checks</li>
-          </ul>
-          <p>The reasoning is in the <a href="https://github.com/The-825/breadcrumbs/blob/main/docs/breadcrumbs-whitepaper.md">working paper</a>.</p>
-        </article>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="memory-title">
-      <p class="eyebrow">The method in plain words</p>
-      <h2 id="memory-title">Cue-placement memory.</h2>
-      <p class="lede">Keep short notes in files you own. Each note points to a decision, a source or the current next step, instead of retelling the whole story. A new session reads the note and follows the pointers.</p>
-      <p class="note">The tool has to be told to read the notes. Writing a file does not create automatic memory, and a plausible answer is not proof the file was read.</p>
-      <h3>An example: where we left off</h3>
-      <pre class="handoff">Task: Update the volunteer sign-up guide.
-Status: Draft is in docs/signup-guide.md. Nobody has reviewed it.
-Decision: Use the shared form, not email. Reason and source: docs/decisions.md, entry 3.
-Next step: Check steps 1 to 4 against the live form, then ask a second person to review.</pre>
-      <h3>Check it in a fresh session</h3>
-      <ol>
-        <li>Open a new session with this project folder selected.</li>
-        <li>Ask it to read the note and tell you the task, the evidence for its status, what is uncertain and the next step, citing the file and section for each.</li>
-        <li>Compare the answer with your note. If it guesses or calls unfinished work done, fix the note and ask again.</li>
-      </ol>
-      <p><a href="start.html">The full walkthrough is on the Start here page.</a></p>
+        <p>Save this fictional source as <code>portal.html</code>:</p>
+        <pre><code>&lt;span class="status"&gt;Pending&lt;/span&gt;</code></pre>
+        <h3>2. Say “Continue” to each session</h3>
+        <p>The builder edits the label and records the revision. The reviewer reads that revision, checks the class and element stayed the same, and reports the actual wording. A reviewer waiting for a saved change says so.</p>
+        <h3>3. Give the coordinator one new instruction</h3>
+        <p>“Use Waiting for review as the exact label. Keep the layout.” Have the coordinator update the map and reopen the review. Give a fresh builder session its role and access to the map, then say “Continue.” Once it saves the edit, tell the reviewer “Continue.”</p>
+        <h3>4. Check the pickup</h3>
+        <p>A successful pickup leaves the revised wording in the original file, a review tied to that version, and the next step in the map. Count every time you had to repeat the decision, identify the file again or redirect a session. Those moments show where the map needs work.</p>
+      </details>
     </section>
 
     <section class="section" aria-labelledby="reading-title">
-      <p class="eyebrow">Go deeper</p>
-      <h2 id="reading-title">Essays, evidence and a case study.</h2>
+      <h2 id="reading-title">The book, the essays and the research</h2>
       <div class="grid">
-        <article class="card"><h3>Book and essays</h3><p>The working paper on cue-placement memory, a wider research agenda, and an operational essay, <em>Governing Agents That Act</em>. The essay is one companion piece, not the whole companion.</p><a href="papers.html">Open Book and essays</a><br><a href="https://github.com/The-825/breadcrumbs/blob/main/docs/breadcrumbs-whitepaper.md">Read the White Paper</a></article>
-        <article class="card"><h3>StaleToast</h3><p>A separate research and repository library. It records what studies found, where they apply, and how public repositories approach the same problems. It is not a certification of quality.</p><a href="https://the-825.github.io/staletoast/">Open StaleToast</a><br><a href="https://the-825.github.io/staletoast/synthesis.html">Read the Evidence Synthesis</a></article>
+        <article class="card"><h3>From Archivist to Architect</h3><p><em>A Practitioner's Field Guide to Building Better Information Systems</em>, by Mr. Jovan Smith. The book explains the reasoning, and Breadcrumbs is its free companion. You do not need to buy the book to use anything here.</p><p><a href="https://the825.co/archivist-to-architect/">About the book</a><br><a href="https://the825.co/archivist-to-architect/#companion">The book's companion section</a></p></article>
+        <article class="card"><h3>Papers and essays</h3><p>The working paper on cue-placement memory, a wider research agenda, and an operational essay, <em>Governing Agents That Act</em>. The essay is one companion piece, not the whole companion.</p><p><a href="papers.html">Open Book and essays</a></p></article>
+        <article class="card"><h3>StaleToast</h3><p>A separate research and repository library. It records what studies found, where they apply, and how public repositories approach the same problems. It does not certify quality.</p><p><a href="https://the-825.github.io/staletoast/">Open StaleToast</a><br><a href="https://the-825.github.io/staletoast/synthesis.html">Read the Evidence Synthesis</a></p></article>
       </div>
     </section>
 
     <section class="section" aria-labelledby="help-title">
-      <p class="eyebrow">Optional help</p>
-      <h2 id="help-title">Want a hand with your own workflow?</h2>
-      <p class="lede">Everything above works without it. If you would like help, The 825 has two pages.</p>
-      <div class="actions"><a class="button secondary" href="https://the825.co/improve-my-workflow/">Improve my workflow</a><a class="button secondary" href="https://the825.co/resources/breadcrumbs/">Breadcrumbs on The 825</a></div>
+      <div class="two-up">
+        <div>
+          <h2 id="help-title">Want a hand with your own workflow?</h2>
+          <p>Everything above works without it. If you would like help, The 825 has two pages.</p>
+          <p><a href="https://the825.co/improve-my-workflow/">Improve my workflow</a><br><a href="https://the825.co/resources/breadcrumbs/">Breadcrumbs on The 825</a></p>
+        </div>
+        <div>
+          <h2>Tried it? Say what happened.</h2>
+          <p>Tell us what broke, question a claim, or point to a public repository worth reviewing. Keep private details out, because everything posted there is public.</p>
+          <p><a href="https://github.com/The-825/breadcrumbs/discussions">Join the discussion</a><br><a href="https://github.com/The-825/breadcrumbs/issues/new?template=repository-evaluation.yml">Request a repository evaluation</a></p>
+        </div>
+      </div>
     </section>
-
-    <section class="section" aria-labelledby="community-title">
-      <p class="eyebrow">Community</p>
-      <h2 id="community-title">Question it. Add evidence.</h2>
-      <div class="related"><div class="card"><h3>Public discussion</h3><p>Challenge an interpretation or connect a finding to another source.</p><a href="https://github.com/The-825/breadcrumbs/discussions">Join the discussion</a></div><div class="card"><h3>Evaluation queue</h3><p>Submit a public repository that closes a named gap or updates an existing observation.</p><a href="https://github.com/The-825/breadcrumbs/issues/new?template=repository-evaluation.yml">Request an evaluation</a></div></div>
-    </section>
+    </div>
   </main>
-  <footer>Breadcrumbs is a free, MIT-licensed companion to <em>From Archivist to Architect</em>. This site is generated from public repository records, and GitHub remains the source of truth. <a href="https://github.com/The-825/breadcrumbs/discussions">Community</a></footer>
+  <footer>
+    <p>Breadcrumbs is the free, MIT-licensed companion to <em>From Archivist to Architect</em> by Mr. Jovan Smith. GitHub holds the files, and this site points to them.</p>
+    <ul>
+      <li><a href="https://github.com/The-825/breadcrumbs/tree/main/">All the files on GitHub</a></li>
+      <li><a href="https://github.com/The-825/breadcrumbs/blob/main/docs/new-to-github.md">New to GitHub?</a></li>
+      <li><a href="https://github.com/The-825/breadcrumbs/discussions">Ask or discuss</a></li>
+      <li><a href="https://the-825.github.io/staletoast/">StaleToast</a></li>
+      <li><a href="https://the825.co/">The 825</a></li>
+      <li><a href="https://github.com/The-825/breadcrumbs/blob/main/LICENSE">MIT license</a></li>
+    </ul>
+  </footer>
 </body>
 </html>

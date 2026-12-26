@@ -132,4 +132,5 @@ entries that touch your work before you start. The ledger wins if the two differ
 - D-97 (2026-12-25): A start page for readers new to GitHub
 - D-98 (2026-12-25): The shared memory gets layers, and the kit catches up with current practice
 - D-99 (2026-12-25): Decisions are handed over at the start, and a PR names the one it relied on
+- D-100 (2026-12-26): The site opens as a front door on a paper ground
 <!-- decisions in force: end -->
