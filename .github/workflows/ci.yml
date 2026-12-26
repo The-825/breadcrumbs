@@ -62,6 +62,9 @@ jobs:
       - name: Guards over the repo tree
         run: bash ci-kit/run_guards.sh
 
+      - name: Decision list in AGENTS.md is current
+        run: python3 scripts/decisions_in_hand.py --check
+
       # Only the catches this PR touched. The tree has older ones, and blocking
       # on those would block work that never went near them.
       - name: Silent-catch guard over this PR's changes
