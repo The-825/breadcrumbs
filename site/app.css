@@ -165,7 +165,7 @@ details.reference p { color: var(--muted); }
 .clip video { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--forest); }
 .clip figcaption { color: var(--muted); font-size: .9rem; margin-top: .5rem; }
 
-/* Front door: the forest band, the note, the four doors and the question list */
+/* Front door: the forest band, the note, the memory, what grew from it and the question list */
 main.home { max-width: none; padding: 0 0 5rem; }
 .wrap { max-width: 1180px; margin: auto; padding: 0 1.25rem; }
 h1.top { margin-top: 1rem; }

@@ -172,7 +172,7 @@ class StaticTests(unittest.TestCase):
         for phrase in ("From Archivist to Architect", "A Practitioner's Field Guide to Building Better Information Systems",
                        "Mr. Jovan Smith", "free companion", "You do not need to buy the book",
                        "does not create automatic memory", "fresh session", "Cue-placement memory",
-                       "I am reading the book", "I want the memory method", "Governing Agents That Act"):
+                       "I am reading the book", "The core: one shared memory", "What grew from it", "Hansel and Gretel", "Governing Agents That Act"):
             self.assertIn(phrase, page)
         self.assertIn("not the whole companion", page)
         self.assertNotIn("$", page)
