@@ -98,7 +98,9 @@ the maintainer first.
 - **"Ship it" is the release instruction, tiered by diff.** A PR whose changed
   files are ALL in the safe set (`docs/`, `checklists/`, `README.md`, the decisions
   ledger, `SESSION_STATE.md`; no deletions or renames) merges on green with no label. Other changes require current "ship it" authority, carried through in-scope repairs
-  using the ship-it label (historical greenlight stays compatible). The policy is
+  using the ship-it label (historical greenlight stays compatible). Through January 31, 2027
+  the label adds itself to a safe, green, Codex-clean PR (D-102), so after your last push,
+  comment `@codex review` on the PR. The policy is
   `ci-kit/workflows/greenlight_tiers.py` (the gate runs the base branch's copy). Never
   merge by hand; the gate in `.github/workflows/` does the merging.
 - **Verify before you push.** Re-read the full diff, run the cheapest check that covers
@@ -125,7 +127,8 @@ Source: <where it landed>
 Superseded decisions stay in the ledger with a "Superseded by D-<n>" line added. Never
 silently rewrite an entry. After any ledger change run
 `python3 scripts/decisions_in_hand.py --write`; CI fails while the list in `AGENTS.md`
-is behind. That file is not in the safe set, so a new or retired ruling waits for "ship it". The general pattern is
+is behind. That file is not in the safe set, so a new or retired ruling waits for "ship it",
+except during the D-102 trial. The general pattern is
 [`docs/decision-capture.md`](docs/decision-capture.md); the template is
 [`templates/DECISIONS_TEMPLATE.md`](templates/DECISIONS_TEMPLATE.md).
 

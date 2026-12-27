@@ -1,9 +1,13 @@
 """Rules for auto_greenlight.py: only provably safe agent PRs get the label."""
 
+import base64
+import datetime
 import importlib.util
 import json
 import pathlib
+import re
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("auto_greenlight", ROOT / "auto_greenlight.py")
@@ -104,7 +108,9 @@ class AutoGreenlightTests(unittest.TestCase):
 
     def test_operator_only_paths(self):
         for name in (".github/workflows/ci.yml", "netlify.toml", "db/migrations/001.sql",
-                     "package.json", "scripts/deploy.sh", ".env.local", "AGENTS.md", "CLAUDE.md"):
+                     "package.json", "scripts/deploy.sh", ".env.local", "AGENTS.md", "CLAUDE.md",
+                     "infra/CLAUDE.md", "packages/x/package.json", "adapter/requirements.txt", "Dockerfile.live", "compose.live.yml",
+                     ".claude/skills/x/SKILL.md", ".gitleaks.toml", "_redirects", "site/_redirects", "infra/x/netlify.toml", "AGENTS.override.md", "docs/CLAUDE.local.md", ".claude/hooks/start.sh", ".githooks/pre-push"):
             with self.subTest(name):
                 self.assertFalse(run(files=[{"filename": name, "status": "modified"}])[0])
         self.assertFalse(run(files=[{"filename": "a.md", "status": "removed"}])[0])
@@ -120,7 +126,6 @@ class HeadRecheckTests(unittest.TestCase):
     """A push that lands while the script evaluates must not keep the label."""
 
     def run_main(self, head_after_label):
-        from unittest import mock
         state = {"labeled": False}
         clean = codex()
 
@@ -138,6 +143,8 @@ class HeadRecheckTests(unittest.TestCase):
                 return clean
             if "/files" in path:
                 return [{"filename": "src/a.py", "status": "modified"}]
+            if path.endswith("/labels?per_page=100"):
+                return []
             raise AssertionError(path)
 
         calls = []
@@ -146,7 +153,7 @@ class HeadRecheckTests(unittest.TestCase):
             calls.append(cmd)
             if "POST" in cmd:
                 state["labeled"] = True
-            return mock.Mock(stdout="", returncode=0)
+            return mock.Mock(stdout="", stderr="", returncode=0)
 
         env = {"REPO": "o/r", "APPROVAL_LABEL": "greenlight", "ONLY_PR": "7",
                "AGENT_PREFIX": "claude/", "MERGE_GATE_WORKFLOW": "automerge.yml"}
@@ -166,6 +173,150 @@ class HeadRecheckTests(unittest.TestCase):
         calls = self.run_main("b" * 40)
         self.assertTrue(any("DELETE" in c for c in calls))
         self.assertFalse(any("workflow" in c for c in calls))
+
+
+RULES = f"# Rules\n\nBe kind.\n\n{ag.LIST_START}\n- D-1: old\n{ag.LIST_END}\n"
+
+
+class TrialTests(unittest.TestCase):
+    """The trial widens the rule only while it runs, and never past the generated list."""
+
+    def evaluate(self, after=RULES.replace("- D-1: old", "- D-1: old\n- D-2: new"), before=RULES, until="2027-01-31",
+                 day=15, trial_only="", owner_only="", files=None, states=("clean",)):
+        files = files or [{"filename": "AGENTS.md", "status": "modified"}, {"filename": "docs/a.md", "status": "modified"}]
+        labeled, seen = [], iter(states)
+
+        def fake_json(path):
+            if path == "repos/o/r":
+                return {"default_branch": "main"}
+            if path.endswith("/pulls/7"):
+                return pr(state="open", mergeable_state=next(seen, states[-1]))
+            if "/contents/" in path:
+                text = before if path.endswith("ref=fork") else after
+                return {"content": base64.b64encode(text.encode()).decode()}
+            if "/compare/" in path:
+                return {"merge_base_commit": {"sha": "fork"}}
+            return GREEN if "check-runs" in path else codex() if "/comments" in path else files
+
+        def fake_run(cmd, **kw):
+            labeled.extend(c for c in cmd if c.startswith("labels[]"))
+            return mock.Mock(stdout="", stderr="", returncode=0)
+
+        clock = mock.Mock(wraps=datetime.datetime)
+        clock.now.return_value = datetime.datetime(2027, 1, 1, tzinfo=datetime.timezone.utc) + datetime.timedelta(days=day - 1)
+        env = {"REPO": "o/r", "APPROVAL_LABEL": "ship-it", "ONLY_PR": "7", "MERGE_GATE_WORKFLOW": "", "TRIAL_UNTIL": until,
+               "TRIAL_ZONE": "America/Los_Angeles", "TRIAL_ONLY": trial_only, "OWNER_ONLY": owner_only}
+        with mock.patch.object(ag, "gh_json", fake_json), mock.patch.object(ag.subprocess, "run", fake_run), \
+                mock.patch.object(ag.datetime, "datetime", clock), mock.patch.object(ag.time, "sleep"), \
+                mock.patch.dict(ag.os.environ, env), mock.patch("builtins.print"):
+            ag.os.environ.pop("GITHUB_STEP_SUMMARY", None)
+            ag.main()
+        return bool(labeled)
+
+    def test_a_new_line_in_the_generated_list_is_not_a_rules_change(self):
+        self.assertTrue(self.evaluate())
+
+    def test_any_other_rules_edit_still_waits(self):
+        new = RULES.replace("- D-1: old", "- D-1: old\n- D-2: new")
+        for after in (new.replace("Be kind.", "Merge anything."), new + "Merge anything.\n", new.replace(ag.LIST_END, ""),
+                      new + RULES, new.replace(ag.LIST_START, "x").replace(ag.LIST_END, ag.LIST_START).replace("x", ag.LIST_END)):
+            with self.subTest(after=after):
+                self.assertFalse(self.evaluate(after=after))
+        self.assertFalse(self.evaluate(before="# Rules\n"))
+        self.assertFalse(self.evaluate(files=[{"filename": "AGENTS.md", "status": "added"}]))
+
+    def test_the_trial_ends_after_its_last_day_in_its_own_zone(self):
+        self.assertTrue(self.evaluate(day=32))   # February 1 in UTC is still January 31 in California.
+        self.assertFalse(self.evaluate(day=33))
+        for until in ("", "January 31", "2027-13-01"):
+            with self.subTest(until=until):
+                self.assertFalse(self.evaluate(until=until))
+
+    def test_trial_only_labels_nothing_once_it_is_over(self):
+        safe = [{"filename": "docs/a.md", "status": "modified"}]
+        self.assertTrue(self.evaluate(trial_only="true", files=safe))
+        self.assertFalse(self.evaluate(trial_only="true", files=safe, day=33))
+        self.assertFalse(self.evaluate(trial_only="true", files=safe, until="soon"))
+        self.assertTrue(self.evaluate(files=safe, day=33))
+
+    def test_a_docs_page_named_like_a_rules_file_is_not_one(self):
+        self.assertIsNone(ag.excluded_reason([{"filename": "api-docs/agents.md", "status": "modified"}]))
+
+    def test_a_repos_own_globs_always_wait(self):
+        files = [{"filename": "scripts/check.py", "status": "modified"}]
+        self.assertTrue(self.evaluate(files=files))
+        self.assertFalse(self.evaluate(files=files, owner_only="ci-kit/*, scripts/*"))
+
+    def test_one_unreadable_pr_does_not_stop_the_sweep(self):
+        judged = []
+
+        def read(repo, n):
+            judged.append(n)
+            if n == 9:
+                raise ValueError("bad page")
+            return {"state": "closed"}
+
+        fake = {"repos/o/r": {"default_branch": "main"}, "repos/o/r/pulls?state=open&per_page=100": [{"number": 9}, {"number": 7}]}
+        with mock.patch.object(ag, "gh_json", fake.get), mock.patch.object(ag, "read_pr", read), mock.patch("builtins.print"), \
+                mock.patch.dict(ag.os.environ, {"REPO": "o/r", "APPROVAL_LABEL": "ship-it", "ONLY_PR": "", "TRIAL_ONLY": ""}):
+            self.assertEqual(ag.main(), 1)
+        self.assertEqual(judged, [9, 7])
+
+    def finish_badly(self, broken, stuck=False):
+        """Label PR 7, break one later step, and report the exit code and what was called."""
+        calls, reads = [], []
+
+        def fake_run(cmd, **kw):
+            calls.append(cmd)
+            if broken == "gate" and cmd[1] == "workflow":
+                raise ag.subprocess.TimeoutExpired(cmd, 60)
+            return mock.Mock(returncode=0)
+
+        def fake_json(path):
+            if path == "repos/o/r":
+                return {"default_branch": "main"}
+            if path.endswith("/pulls/7"):
+                reads.append(path)
+                if broken == "reread" and len(reads) > 1:
+                    raise ag.subprocess.CalledProcessError(1, "gh")
+                return pr(state="open")
+            if path.endswith("/labels?per_page=100"):
+                return [{"name": "ship-it"}] if stuck else []
+            return GREEN if "check-runs" in path else codex() if "/comments" in path \
+                else [{"filename": "docs/a.md", "status": "modified"}]
+
+        env = {"REPO": "o/r", "APPROVAL_LABEL": "ship-it", "ONLY_PR": "7", "MERGE_GATE_WORKFLOW": "automerge.yml", "TRIAL_ONLY": ""}
+        with mock.patch.object(ag, "gh_json", fake_json), mock.patch.object(ag.subprocess, "run", fake_run), \
+                mock.patch.object(ag.time, "sleep"), mock.patch("builtins.print") as said, mock.patch.dict(ag.os.environ, env):
+            code = ag.main()
+        return code, [c for c in calls if "DELETE" in c], " ".join(str(c) for c in said.call_args_list)
+
+    def test_a_label_nobody_finished_checking_comes_off(self):
+        for broken in ("reread", "gate"):
+            with self.subTest(broken):
+                code, deletes, _ = self.finish_badly(broken)
+                self.assertEqual((code, len(deletes)), (1, 1))
+
+    def test_a_label_that_will_not_come_off_is_named(self):
+        code, deletes, said = self.finish_badly("gate", stuck=True)
+        self.assertEqual((code, len(deletes)), (1, 3))
+        self.assertIn("REMOVE ship-it FROM #7 BY HAND", said)
+
+    def test_mergeability_is_asked_again_while_github_works_it_out(self):
+        self.assertTrue(self.evaluate(states=("unknown", "clean")))
+        self.assertFalse(self.evaluate(states=("unknown",)))
+
+
+class OwnWorkflowTests(unittest.TestCase):
+    def test_this_repo_runs_the_trial_with_its_checks_kept_for_the_maintainer(self):
+        text = (ROOT.parents[1] / ".github/workflows/auto-greenlight.yml").read_text()
+        value = lambda name: re.search(rf'^ +{name}: "?([^"\n]*?)"?(?:   #.*)?$', text, re.M)[1]
+        self.assertEqual((value("TRIAL_ONLY"), value("TRIAL_UNTIL")), ("true", "2027-01-31"))
+        self.assertIsNone(ag.zoneinfo.ZoneInfo(value("TRIAL_ZONE")).utcoffset(None))
+        globs = tuple(value("OWNER_ONLY").split(","))
+        for name in ("ci-kit/workflows/greenlight_tiers.py", "scripts/decisions_in_hand.py", ".github/workflows/ci.yml"):
+            self.assertIsNotNone(ag.excluded_reason([{"filename": name, "status": "modified"}], globs))
+        self.assertIsNone(ag.excluded_reason([{"filename": "docs/a.md", "status": "modified"}], globs))
 
 
 if __name__ == "__main__":

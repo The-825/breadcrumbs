@@ -58,10 +58,16 @@ file is on the operator-only list (merge machinery, deploy and promotion, migrat
 secrets and environment config, dependency manifests, rules files, deletions and renames).
 Anything that misses a condition waits for a human, exactly as before. It runs when the
 Codex bot edits its review summary, when a check workflow you name passes on a PR, on a
-light weekday schedule, and on manual dispatch, then asks the merge gate to re-evaluate.
-It never merges.
+light daily schedule, and on manual dispatch, then asks the merge gate to re-evaluate.
+It never merges. Codex may not review a later push by itself, so agents ask for it
+(`@codex review`) after their last one, or the PR waits for a review that never comes.
 
-A push to a PR that carries the label removes it. Without that, an approval given to one
+`OWNER_ONLY` adds your own globs to the operator-only list. To try a wider rule for a while,
+set `TRIAL_UNTIL` to its last day: until then, a change to `AGENTS.md` that only refreshes a
+generated decision list between fixed markers is not held as a rules change. `TRIAL_ONLY`
+makes the whole labeler stop after that day. This repo runs both, through January 31, 2027.
+
+A push to a PR that carries the label removes it, unless the label was applied after that push. Without that, an approval given to one
 head would still be on the PR after a later push, and a label-only gate would merge code
 nobody reviewed. The job is skipped at the job level when the label is absent, so
 ordinary pushes cost no runner time.

@@ -16,7 +16,7 @@
 #
 # Triggers: the Codex bot editing its review summary (that is when a review
 # finishes), a check workflow passing on a PR (the review often finishes before
-# the slowest check, and nothing else would look again), a light weekday
+# the slowest check, and nothing else would look again), a light daily
 # schedule as a backstop, and manual dispatch.
 # A push to a labeled PR removes the label (strip job), so an approval never
 # carries over to a head nobody reviewed; the next evaluation re-applies it
@@ -33,10 +33,10 @@ on:
   # have is ignored. sync-ci-kit.yml overwrites this list, so if yours is
   # missing, add it to the template, not only to your copy.
   workflow_run:
-    workflows: ["CI", "Required checks", "Syntax checks", "Secret scan"]
+    workflows: ["CI", "Required checks", "Syntax checks", "Secret scan", "E2E smoke", "Function scan", "Knowledge-base delete guard"]
     types: [completed]
   schedule:
-    - cron: "17 15,18,21,0 * * 1-5"
+    - cron: "17 15,18,21,0 * * *"
   workflow_dispatch:
     inputs:
       pr_number:
@@ -71,12 +71,22 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           PRESENT: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          PUSHED: ${{ github.event.pull_request.updated_at }}
         run: |
           # Both names count as approval (greenlight is the permanent alias), so a push drops whichever is present.
+          # A label newer than the push stays: auto-update-branches re-applies it after a clean base update.
           for LABEL in ship-it greenlight; do
-            if jq -e --arg l "$LABEL" 'index($l)' <<<"$PRESENT" >/dev/null; then
-              gh api -X DELETE "repos/$REPO/issues/$PR/labels/$LABEL" --silent
+            jq -e --arg l "$LABEL" 'index($l)' <<<"$PRESENT" >/dev/null || continue
+            AT=$(gh api --paginate --slurp "repos/$REPO/issues/$PR/timeline?per_page=100" | jq -r --arg l "$LABEL" \
+              '[.[][] | select(.event == "labeled" and .label.name == $l) | .created_at] | max // empty') || AT=""
+            if [[ "$AT" > "$PUSHED" ]]; then
+              echo "Kept $LABEL on #$PR: it was applied after this push."
+            elif gh api -X DELETE "repos/$REPO/issues/$PR/labels/$LABEL" --silent; then
               echo "Removed $LABEL from #$PR after a new push."
+            else
+              # Someone else may have taken it off first. Fail only if it is still there.
+              gh api "repos/$REPO/issues/$PR/labels" --jq '.[].name' > names
+              if grep -qxF "$LABEL" names; then exit 1; fi
             fi
           done
 
@@ -110,4 +120,7 @@ jobs:
           ONLY_PR: ${{ github.event.issue.number || github.event.workflow_run.pull_requests[0].number || inputs.pr_number }}
           AGENT_PREFIX: claude/,codex/ # EDIT ME: comma-separated agent branch namespaces
           MERGE_GATE_WORKFLOW: automerge.yml   # EDIT ME: your merge gate's filename
+          OWNER_ONLY: ""   # Optional: more comma-separated globs that always wait for the operator
+          TRIAL_UNTIL: ""   # Optional: last day of a wider trial, YYYY-MM-DD (see auto_greenlight.py)
+          TRIAL_ZONE: UTC   # The time zone that day is read in
         run: python3 .github/scripts/auto_greenlight.py
