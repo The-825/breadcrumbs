@@ -455,9 +455,8 @@ def build(sample, out):
         e[f"AQ{2 + i}"] = f"=AM{2 + i}"
         e[f"AR{2 + i}"] = f"=N('One-time money'!F{r})"
         e[f"AS{2 + i}"] = f"=MAX(N('One-time money'!F{r}),N('One-time money'!H{r}))"
-        e[f"AR{2 + i}"].number_format = e[f"AS{2 + i}"].number_format = MONEY
-    shown = 1 + (len(ORDER) if sample else NO)
-    hbar(s, "B22", e, (43, 2, shown), [(44, 2, shown), (45, 2, shown)], 21, 8.5, [BAR, GOLD], titled=True)
+        e[f"AR{2 + i}"].number_format = e[f"AS{2 + i}"].number_format = '$#,##0;-$#,##0;'
+    hbar(s, "B22", e, (43, 2, 1 + NO), [(44, 2, 1 + NO), (45, 2, 1 + NO)], 21, 8.5, [BAR, GOLD], titled=True)
     small(s, "B39", "If the money is borrowed, like a home equity loan, put it in Loan payoff too. It has to be paid back.")
 
     # ---- Report

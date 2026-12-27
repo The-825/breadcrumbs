@@ -22,9 +22,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent / "workbooks"
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+CHART = "{http://schemas.openxmlformats.org/drawingml/2006/chart}"
 RID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 EPOCH = dt.date(1899, 12, 30)
 MONTHS = list(calendar.month_name)[1:]
+# Charts whose rows a person fills in. Each has to cover every row they can use.
+FULL_CHARTS = {"Goals": ("Lists!R2:R6", "Lists!S2:S6"), "One-time money": ("Engine!AQ2:AQ11", "Engine!AR2:AR11", "Engine!AS2:AS11")}
 
 
 def sheet_parts(path):
@@ -58,6 +61,8 @@ class Book:
                     else:
                         value = float(v.text)
                     self.cells[name, c.get("r")] = value
+            self.chart_ranges = {re.sub("[$']", "", r.text or "") for x in self.parts if x.startswith("xl/charts/chart")
+                                 for r in ET.fromstring(z.read(x)).iter(CHART + "f")}
         self.tabs = list(sheet_parts(path).values())
 
     def get(self, tab, ref):
@@ -106,6 +111,9 @@ def check_file(b, t):
     # The daily chart leaves a gap for days 29 to 31 in shorter months.
     bad = [x for x in bad if x not in {"Engine!B93", "Engine!B94", "Engine!B95"}]
     t.true(not bad, f"shows errors in {bad[:5]}")
+    for tab in set(FULL_CHARTS) & set(b.tabs):
+        for want in FULL_CHARTS[tab]:
+            t.true(want in b.chart_ranges, f"{tab}: the chart leaves out rows a person can fill in, it should use {want}")
 
 
 def due(day, first, often):

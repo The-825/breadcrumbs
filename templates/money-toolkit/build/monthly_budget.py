@@ -369,8 +369,7 @@ def build(p, sample, out):
     dv_date(s, "F7:F11")
     small(s, "B12", '"To make the date" is how much to put away each month to have it in time.')
     sec(s, "B14", "How far along")
-    shown = 1 + max(3, len(p.goals))
-    hbar(s, "B15", lists, (18, 2, shown), [(19, 2, shown)], 24, 5.5, [BAR], "0%").y_axis.scaling.max = 1
+    hbar(s, "B15", lists, (18, 2, 1 + NGOAL), [(19, 2, 1 + NGOAL)], 24, 5.5, [BAR], "0%").y_axis.scaling.max = 1
     s._charts[0].y_axis.scaling.min = 0
 
     finish(wb, ["Start here", "Report", "Plan", "Log", "Year", "Goals", "Lists"], ["Lists"], "Report" if sample else "Start here", out)
