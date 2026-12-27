@@ -19,8 +19,7 @@ are separate evidence classes.
 - [README.md](README.md): the problem, the one-afternoon adoption path, the map.
 - [templates/CLAUDE_TEMPLATE.md](templates/CLAUDE_TEMPLATE.md): the rules-file
   skeleton everything else hangs off. Copy this, not this repo's own CLAUDE.md.
-- [kit.json](kit.json): the full inventory, problem-to-artifact routing, and
-  selftest commands, for programmatic adoption.
+- [kit.json](kit.json): the full inventory, problem-to-artifact routing, and selftest commands, for programmatic adoption.
 - [Workflow worksheets](templates/workflow-worksheets/README.md): [task outcome and validation](templates/workflow-worksheets/task-outcome.md), capacity, change and handoff, plus twelve fillable worksheets from the book *From Archivist to Architect*; pattern-only, with a read-only task example.
 - [Money toolkit](templates/money-toolkit/README.md): free budget workbooks and loan, debt, student loan, debt-to-income and home calculators for any household. Not agent machinery.
 - [docs/workflow-registry.json](docs/workflow-registry.json): versioned, evidence-bounded public workflow discovery records.
