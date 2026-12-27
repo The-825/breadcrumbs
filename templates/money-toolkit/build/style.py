@@ -140,7 +140,7 @@ def dv_list(ws, rng, source):
     dv(ws, rng, type="list", formula1=source, error="Pick one from the list.")
 
 
-def dv_num(ws, rng, low=0, high=100000000, error="Type an amount, like 45."):
+def dv_num(ws, rng, low=0, high=100_000_000, error="Type an amount, like 45."):
     dv(ws, rng, type="decimal", operator="between", formula1=str(low), formula2=str(high), error=error)
 
 

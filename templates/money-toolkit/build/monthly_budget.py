@@ -195,7 +195,7 @@ def build(p, sample, out):
             inp(s, f"{col}{r}", v, nf)
     dv_date(s, f"B{first}:B{last}")
     dv_list(s, f"D{first}:D{last}", f"=Lists!$B$2:$B${2 + n}")
-    dv_num(s, f"E{first}:E{last}", -100000000)
+    dv_num(s, f"E{first}:E{last}", -100_000_000)
     s.freeze_panes = "A6"
 
     # Year
