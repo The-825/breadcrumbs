@@ -5,7 +5,7 @@
   "distribution": "copy-and-adapt",
   "distribution_note": "There is deliberately no pip/npm package. Every file is meant to be copied into your repo, owned, and edited; a package would make our release cadence your dependency and fight the adapt step. This manifest exists so a developer or their agent can adopt programmatically anyway: resolve a problem to artifacts, copy them, run their selftests.",
   "requires": {
-    "python": ">=3.9, stdlib only (no dependencies anywhere in the kit)",
+    "python": ">=3.9, stdlib only (no dependencies to use anything in the kit; rebuilding the money workbooks needs openpyxl and LibreOffice)",
     "shell": "POSIX (hooks and runner scripts)",
     "platform_assumptions": "git repo; GitHub Actions for the workflow templates; Claude Code for the command/hook templates (adapt for other harnesses)"
   },
@@ -245,6 +245,17 @@
     ],
     "a reported number has no owner, counting rule or way to check it": [
       "templates/DESCRIPTION_CARD_TEMPLATE.md"
+    ],
+    "I need a household budget, or help a parent or a teenager with one": [
+      "templates/money-toolkit/README.md",
+      "templates/money-toolkit/workbooks/household-money-plan.xlsx",
+      "templates/money-toolkit/workbooks/monthly-budget.xlsx",
+      "templates/money-toolkit/workbooks/first-job-budget.xlsx",
+      "templates/money-toolkit/workbooks/my-first-budget.xlsx"
+    ],
+    "I need to work out a loan, a debt, student loans, debt-to-income or a home purchase": [
+      "templates/money-toolkit/README.md",
+      "templates/money-toolkit/workbooks/loan-and-home-calculators.xlsx"
     ]
   },
   "artifacts": [
@@ -729,6 +740,104 @@
       "kind": "template",
       "what": "Marker-delimited rules block (review before the push) to paste into every repo's rules file: a fresh reviewer agent records its own verdict with no human step, and the author never records its own review.",
       "assumes": "A repo with the pre-push hook from ci-kit/prepush/ installed and agent branches named claude/, codex/ or gemini/.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/README.md",
+      "kind": "pattern",
+      "what": "Front door for the free money workbooks: which one fits whom, how to take a copy, sources for every rule used, and what was not checked.",
+      "assumes": "A spreadsheet app. United States dollars and lending rules. For any household; no agent, repo or code.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/check_workbooks.py",
+      "kind": "tool",
+      "what": "Reads each workbook as zipped XML, recomputes its answers independently, and fails on a wrong answer, a formula error, a macro or an outside link.",
+      "assumes": "Python standard library only. Checks the results saved in the file, not how a given spreadsheet app recalculates. CI runs its --selftest through site/test_money_workbooks.py.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/build/build_all.py",
+      "kind": "tool",
+      "what": "Builds the ten workbooks from the scripts beside it, stores their calculated values and checks them.",
+      "assumes": "Maintainer use only: needs openpyxl and LibreOffice, the one exception to the stdlib-only rule. Using the workbooks needs neither.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/build/test_math.py",
+      "kind": "tool",
+      "what": "Fills blank workbooks with random and awkward inputs, recalculates them and checks every answer.",
+      "assumes": "Same two build dependencies as build_all.py. Not run in CI.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/household-money-plan.xlsx",
+      "kind": "template",
+      "what": "Dated income and bills with the lowest day of the month, for a fixed income or a family member helping.",
+      "assumes": "Google Sheets, Excel or LibreOffice. No macros or outside links. Planning arithmetic, not advice.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/household-money-plan-example.xlsx",
+      "kind": "example",
+      "what": "household-money-plan filled in with made-up numbers.",
+      "assumes": "Synthetic data only.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/monthly-budget.xlsx",
+      "kind": "template",
+      "what": "Plan, spending log, monthly report, year view and goals for a household.",
+      "assumes": "Google Sheets, Excel or LibreOffice. No macros or outside links. Planning arithmetic, not advice.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/monthly-budget-example.xlsx",
+      "kind": "example",
+      "what": "monthly-budget filled in with made-up numbers.",
+      "assumes": "Synthetic data only.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/first-job-budget.xlsx",
+      "kind": "template",
+      "what": "The monthly budget for a first full-time job, with the 50/30/20 guide beside the real split.",
+      "assumes": "Google Sheets, Excel or LibreOffice. No macros or outside links. Planning arithmetic, not advice.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/first-job-budget-example.xlsx",
+      "kind": "example",
+      "what": "first-job-budget filled in with made-up numbers.",
+      "assumes": "Synthetic data only.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/my-first-budget.xlsx",
+      "kind": "template",
+      "what": "A short budget and savings-goal tracker for a teenager.",
+      "assumes": "Google Sheets, Excel or LibreOffice. No macros or outside links. Planning arithmetic, not advice.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/my-first-budget-example.xlsx",
+      "kind": "example",
+      "what": "my-first-budget filled in with made-up numbers.",
+      "assumes": "Synthetic data only.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/loan-and-home-calculators.xlsx",
+      "kind": "template",
+      "what": "Amortization, debt payoff, student loan terms, debt-to-income, home purchase and one-time money, with a one-page report.",
+      "assumes": "Google Sheets, Excel or LibreOffice. No macros or outside links. Planning arithmetic, not advice.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/loan-and-home-calculators-example.xlsx",
+      "kind": "example",
+      "what": "loan-and-home-calculators filled in with made-up numbers.",
+      "assumes": "Synthetic data only.",
       "selftest": null
     }
   ]

@@ -135,4 +135,5 @@ entries that touch your work before you start. The ledger wins if the two differ
 - D-100 (2026-12-26): The site opens as a front door on a paper ground
 - D-101 (2026-12-26): Three more book worksheets ship in the kit
 - D-102 (2026-12-26): Agent PRs merge themselves in a trial through January 31, 2027
+- D-103 (2026-12-27): A free money toolkit ships for households
 <!-- decisions in force: end -->

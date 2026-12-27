@@ -16,7 +16,7 @@ SITE = Path(__file__).resolve().parent
 NAV = ["Home", "Start here", "Worksheets", "Workflows", "Prompts", "Book and essays", "StaleToast", "The 825"]
 CURRENT = {"index.html": "Home", "start.html": "Start here", "worksheets.html": "Worksheets",
            "workflows.html": "Workflows", "prompts.html": "Prompts", "papers.html": "Book and essays"}
-PRIMARY = ("index.html", "start.html", "worksheets.html", "papers.html", "workflows.html", "prompts.html")
+PRIMARY = ("index.html", "start.html", "worksheets.html", "papers.html", "workflows.html", "prompts.html", "money.html")
 BOOK = "https://the825.co/archivist-to-architect/"
 HARNESS = r'''
 const fs = require("fs"), vm = require("vm"), path = require("path");
@@ -219,6 +219,12 @@ class StaticTests(unittest.TestCase):
             for url in parse(name).links:
                 if url.startswith(blob):
                     self.assertTrue((SITE.parent / url[len(blob):].split("#")[0]).is_file(), (name, url))
+
+    def test_money_page_links_every_shipped_workbook(self):
+        folder = "templates/money-toolkit/workbooks/"
+        shipped = {f"https://github.com/The-825/breadcrumbs/raw/main/{folder}{book.name}" for book in (SITE.parent / folder).glob("*.xlsx")}
+        linked = {url for url in parse("money.html").links if "/raw/main/" in url}
+        self.assertEqual(shipped, linked)
 
     def test_primary_pages_carry_share_tags_and_a_phone_menu(self):
         for name in PRIMARY:
