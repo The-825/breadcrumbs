@@ -867,3 +867,7 @@ Ruling: `templates/workflow-worksheets/` gains three pattern-only worksheets fro
 Why: The book sends readers here for fillable copies, and these three tools were in the current edition with no copy to fill in.
 Source: Maintainer request, 2026-12-26.
 
+## D-102 · 2026-12-26 · Agent PRs merge themselves in a trial through January 31, 2027
+Ruling: Through January 31, 2027, Pacific, this repo runs the kit's own `auto-greenlight.yml`. An agent PR gets the approval label by itself once its checks pass and Codex reviewed that exact version with nothing unresolved. The maintainer approves only changes to the merge rules, automated checks or agent rules, deletions and renames, and secrets, deploy settings, database changes and new dependencies. A line this ledger adds to the generated list in `AGENTS.md` is not an agent rule change, so for the trial this suspends the last sentence of D-99. After the last day the maintainer labels every gated PR again, unless a later ruling extends it.
+Why: Approving by hand had become the bottleneck, and the checks and the review already look at every version.
+Source: Maintainer decision-card answer of 2026-12-26, "Trial through January 31". The list exception is the agent's reading, put to the maintainer with the pull request. `.github/workflows/auto-greenlight.yml`.

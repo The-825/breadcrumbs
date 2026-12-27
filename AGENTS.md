@@ -134,4 +134,5 @@ entries that touch your work before you start. The ledger wins if the two differ
 - D-99 (2026-12-25): Decisions are handed over at the start, and a PR names the one it relied on
 - D-100 (2026-12-26): The site opens as a front door on a paper ground
 - D-101 (2026-12-26): Three more book worksheets ship in the kit
+- D-102 (2026-12-26): Agent PRs merge themselves in a trial through January 31, 2027
 <!-- decisions in force: end -->

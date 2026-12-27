@@ -13,8 +13,16 @@ A PR earns the approval label only when ALL of these hold on its current head:
   3. GitHub reports no merge conflict (mergeable_state not dirty/unknown).
   4. Codex reviewed this exact head and finished with no unresolved findings
      (see codex_verdict). No Codex review at all fails closed.
-  5. No changed file is on the operator-only list (EXCLUDED), and the PR
-     deletes or renames nothing. Those still wait for a human label.
+  5. No changed file is on the operator-only list (EXCLUDED plus the repo's
+     own OWNER_ONLY globs), and the PR deletes or renames nothing. Those still
+     wait for a human label.
+
+A time-boxed trial can widen this. TRIAL_UNTIL is its last day (YYYY-MM-DD,
+in TRIAL_ZONE). While it runs, an AGENTS.md change that touches nothing
+outside the generated decision list does not count as a rules change, because
+the list only repeats a ledger the same PR shows. With TRIAL_ONLY=true the
+labeler does nothing once the trial is over. No date, or an unreadable one,
+means no trial.
 
 A label that is already present is left alone. A new push changes the head,
 so every rule is evaluated again on the next run; the workflow's strip job
@@ -24,43 +32,87 @@ it applies the label and asks the merge gate to re-evaluate.
 """
 from __future__ import annotations
 
+import base64
+import datetime
 import fnmatch
 import html
 import json
 import os
 import subprocess
 import sys
+import time
+import zoneinfo
 
 CODEX_BOT = "chatgpt-codex-connector[bot]"
 CODEX_MARKER = "codex-review-state:v1"
 BAD_CONCLUSIONS = {"failure", "cancelled", "timed_out", "action_required", "startup_failure", "stale"}
-GATE_JOB_NAMES = {"automerge", "auto-merge", "merge", "squash merge", "auto-merge agent prs", "label agent prs"}
+# "relied on" judges the PR body, which can be fixed without a new head, so its earlier failures stay on
+# the head for good. A gate that asks for that line checks it again itself before it merges.
+GATE_JOB_NAMES = {"relied on", "automerge", "auto-merge", "merge", "squash merge", "auto-merge agent prs", "label agent prs"}
 
 # Operator-only paths: merge machinery, deploy and promotion, schema changes,
 # secrets and environment config, dependency manifests. Globs use fnmatch,
 # so "*" also matches "/".
 EXCLUDED = (
     ".github/*",
-    "*.env", "*.env.*", ".env*", "*secret*", "*credential*",
-    "netlify.toml", "vercel.json", "fly.toml", "Dockerfile", "*/Dockerfile", "app.yaml", "cloudbuild*.yaml",
+    "*.env", "*.env.*", ".env*", "*secret*", "*credential*", "*.pem", ".npmrc", "*/.npmrc", ".gitleaks*",
+    "netlify.toml", "*/netlify.toml", "vercel.json", "fly.toml", "Dockerfile*", "*/Dockerfile*", "app.yaml",
+    "compose*.y*ml", "*/compose*.y*ml", "docker-compose*", "*/docker-compose*", "_redirects", "*/_redirects", "supabase/config.toml",
+    "cloudbuild*.yaml",
     "*deploy*", "*promot*", "*release*",
     "*migration*", "*migrations/*", "*.sql",
     "package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock",
+    "*/package.json", "*/package-lock.json", "*/pnpm-lock.yaml", "*/yarn.lock",
     "requirements*.txt", "pyproject.toml", "poetry.lock", "Pipfile*", "uv.lock",
-    "AGENTS.md", "CLAUDE.md", "GEMINI.md", ".claude/settings*.json", ".codex/*", ".mcp.json",
+    "*/requirements*.txt", "*/pyproject.toml", "*/poetry.lock", "*/Pipfile*", "*/uv.lock",
+    "AGENTS.md", "CLAUDE.md", "GEMINI.md",
+    ".claude/*", ".agents/*", ".githooks/*", ".codex/*", ".mcp.json",
 )
+# Agent tools load these from any folder, by this exact spelling. A docs page named agents.md is not one.
+RULES_NAMES = {"AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "CLAUDE.local.md", "GEMINI.md"}
+RULES_FILE = "AGENTS.md"
+LIST_START, LIST_END = "<!-- decisions in force: start -->", "<!-- decisions in force: end -->"
 
 
-def excluded_reason(files: list[dict]) -> str | None:
+def trial_running(until: str, zone: str, now: datetime.datetime | None = None) -> bool:
+    """Whether today, in that zone, is on or before the trial's last day."""
+    if not until:
+        return False
+    try:
+        last, tz = datetime.date.fromisoformat(until), zoneinfo.ZoneInfo(zone)
+    except (ValueError, zoneinfo.ZoneInfoNotFoundError) as exc:
+        print(f"trial off: cannot read its last day {until!r} in zone {zone!r}: {exc}")
+        return False
+    return (now or datetime.datetime.now(datetime.timezone.utc)).astimezone(tz).date() <= last
+
+
+def outside_list(text: str) -> tuple[str, str] | None:
+    """The rules file without its generated list, or None when the markers are not one clean pair."""
+    if text.count(LIST_START) != 1 or text.count(LIST_END) != 1:
+        return None
+    before, rest = text.split(LIST_START)
+    if LIST_END not in rest:
+        return None
+    return before, rest.split(LIST_END)[1]
+
+
+def list_only_change(before: str, after: str) -> bool:
+    old, new = outside_list(before), outside_list(after)
+    return old is not None and old == new
+
+
+def excluded_reason(files: list[dict], extra: tuple[str, ...] = ()) -> str | None:
     for f in files:
         name = f.get("filename", "")
         status = f.get("status", "")
         if status in ("removed", "renamed"):
             return f"{status}: {name}"
         low = name.lower()
-        for pattern in EXCLUDED:
+        for pattern in EXCLUDED + extra:
             if fnmatch.fnmatch(low, pattern.lower()):
                 return f"operator-only path: {name}"
+        if name.rsplit("/", 1)[-1] in RULES_NAMES:
+            return f"operator-only path: {name}"
     return None
 
 
@@ -121,7 +173,8 @@ def codex_verdict(head_sha: str, comments: list[dict]) -> str:
 
 
 def decide(pr: dict, runs: list[dict], comments: list[dict], files: list[dict],
-           prefixes: list[str], default_branch: str, label: str) -> tuple[bool, str]:
+           prefixes: list[str], default_branch: str, label: str,
+           owner_only: tuple[str, ...] = ()) -> tuple[bool, str]:
     head = pr.get("head") or {}
     if pr.get("draft"):
         return False, "draft"
@@ -138,7 +191,7 @@ def decide(pr: dict, runs: list[dict], comments: list[dict], files: list[dict],
         return False, "mergeability not computed yet"
     if state == "dirty":
         return False, "merge conflict"
-    reason = excluded_reason(files)
+    reason = excluded_reason(files, owner_only)
     if reason:
         return False, reason
     ok, why = checks_green(runs)
@@ -161,7 +214,54 @@ def gh_json(path: str) -> list | dict:
     return pages[0] if pages else {}
 
 
+def read_pr(repo: str, n: int) -> dict:
+    """The PR once GitHub has worked out whether it merges. The first read is what starts that work."""
+    for wait in (3, 6, 0):
+        pr = gh_json(f"repos/{repo}/pulls/{n}")
+        if pr.get("state") != "open" or pr.get("mergeable_state") not in (None, "unknown"):
+            break
+        time.sleep(wait)
+    return pr
+
+
+def without_list_change(repo: str, pr: dict, files: list[dict]) -> list[dict]:
+    """The files that still need judging: AGENTS.md drops out when only its generated list changed."""
+    if not any(f.get("filename") == RULES_FILE and f.get("status") == "modified" for f in files):
+        return files
+
+    def text(ref: str) -> str:
+        # Errors are left in as marks, so a file that is not clean text can still be compared.
+        return base64.b64decode(gh_json(f"repos/{repo}/contents/{RULES_FILE}?ref={ref}")["content"]).decode(errors="surrogateescape")
+
+    head = pr["head"]["sha"]
+    base = gh_json(f"repos/{repo}/compare/{pr['base']['ref']}...{head}?per_page=100")["merge_base_commit"]["sha"]
+    if not list_only_change(text(base), text(head)):
+        return files
+    return [f for f in files if f.get("filename") != RULES_FILE]
+
+
+def withdraw(repo: str, n: int, label: str) -> None:
+    """Take the label off, trying three times. An already missing label is fine."""
+    path = f"repos/{repo}/issues/{n}/labels"
+    for wait in (2, 5, 0):
+        try:
+            subprocess.run(["gh", "api", "-X", "DELETE", f"{path}/{label}"], capture_output=True, timeout=60)
+            if label not in [x["name"] for x in gh_json(f"{path}?per_page=100")]:
+                return
+            problem = "still there after a delete"
+        except (subprocess.SubprocessError, ValueError) as exc:
+            problem = str(exc)
+        print(f"::warning::#{n} could not withdraw {label}: {problem}")
+        time.sleep(wait)
+    raise RuntimeError(f"REMOVE {label} FROM #{n} BY HAND: it was not finished and could not be withdrawn ({problem})")
+
+
 def main() -> int:
+    trial = trial_running(os.environ.get("TRIAL_UNTIL", "").strip(), os.environ.get("TRIAL_ZONE", "UTC").strip())
+    if os.environ.get("TRIAL_ONLY", "").strip().lower() == "true" and not trial:
+        print("The trial is over, so approval labels are the operator's again.")
+        return 0
+    owner_only = tuple(g.strip() for g in os.environ.get("OWNER_ONLY", "").split(",") if g.strip())
     repo = os.environ["REPO"]
     label = os.environ["APPROVAL_LABEL"]
     prefixes = [p for p in os.environ.get("AGENT_PREFIX", "claude/,codex/").split(",") if p]
@@ -170,10 +270,11 @@ def main() -> int:
     default_branch = gh_json(f"repos/{repo}")["default_branch"]
     numbers = [int(only)] if only else [p["number"] for p in gh_json(f"repos/{repo}/pulls?state=open&per_page=100")]
     summary = ["## Auto-greenlight", "", "| PR | Verdict |", "|---|---|"]
-    for n in numbers:
-        pr = gh_json(f"repos/{repo}/pulls/{n}")
+
+    def evaluate(n: int) -> str | None:
+        pr = read_pr(repo, n)
         if pr.get("state") != "open":
-            continue
+            return None
         sha = pr["head"]["sha"]
         runs = gh_json(f"repos/{repo}/commits/{sha}/check-runs?per_page=100")
         comments = gh_json(f"repos/{repo}/issues/{n}/comments?per_page=100")
@@ -181,31 +282,50 @@ def main() -> int:
         if len(files) >= 3000:
             ok, why = False, "file list truncated"
         else:
-            ok, why = decide(pr, runs, comments, files, prefixes, default_branch, label)
+            ok, why = decide(pr, runs, comments, without_list_change(repo, pr, files) if trial else files,
+                             prefixes, default_branch, label, owner_only)
         if ok:
-            subprocess.run(["gh", "api", "-X", "POST", f"repos/{repo}/issues/{n}/labels",
-                            "-f", f"labels[]={label}"], check=True, capture_output=True, timeout=60)
-            # A push between the evaluation above and the label would leave an
-            # approval on a head nobody checked, and its synchronize event ran
-            # before the label existed, so the strip job had nothing to remove.
-            # Re-read the head after labeling and withdraw if it moved.
-            now = gh_json(f"repos/{repo}/pulls/{n}")["head"]["sha"]
-            if now != sha:
-                subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/issues/{n}/labels/{label}"],
-                               check=True, capture_output=True, timeout=60)
-                why = f"head moved {sha[:7]} -> {now[:7]} while labeling; label withdrawn"
-            else:
+            keep = False
+            try:
+                subprocess.run(["gh", "api", "-X", "POST", f"repos/{repo}/issues/{n}/labels",
+                                "-f", f"labels[]={label}"], check=True, capture_output=True, timeout=60)
+                # A push between the evaluation above and the label would leave an
+                # approval on a head nobody checked, and its synchronize event ran
+                # before the label existed, so the strip job had nothing to remove.
+                # Re-read the head after labeling and withdraw if it moved.
+                now = gh_json(f"repos/{repo}/pulls/{n}")["head"]["sha"]
+                if now != sha:
+                    return f"head moved {sha[:7]} -> {now[:7]} while labeling; label withdrawn"
                 if gate:
                     subprocess.run(["gh", "workflow", "run", gate, "--repo", repo, "-f", f"pr_number={n}"],
-                                   capture_output=True, timeout=60)
+                                   check=True, capture_output=True, text=True, timeout=60)
+                keep = True
                 why = f"labeled {label} on {sha[:7]}"
+            finally:
+                # A label nobody finished checking could merge a newer head, or read
+                # as done while the gate never woke.
+                if not keep:
+                    withdraw(repo, n, label)
+        return why
+
+    failed = False
+    for n in numbers:
+        try:
+            why = evaluate(n)
+        except (subprocess.SubprocessError, RuntimeError, ValueError, KeyError, TypeError) as exc:
+            # One unreadable PR must not stop the rest. The run still ends red.
+            failed, why = True, f"not finished: {exc}"
+            print(getattr(exc, "stderr", None) or "")
+            print(f"::error::#{n} {why}")
+        if why is None:
+            continue
         summary.append(f"| #{n} | {why} |")
         print(f"#{n}: {why}")
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     if path:
         with open(path, "a") as fh:
             fh.write("\n".join(summary) + "\n")
-    return 0
+    return int(failed)
 
 
 if __name__ == "__main__":
