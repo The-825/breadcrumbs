@@ -125,6 +125,9 @@
     "I cannot tell whether my agent setup is improving": [
       "templates/SYSTEM_RUBRIC_TEMPLATE.md"
     ],
+    "I cannot tell whether a skill or prompt helps": [
+      "templates/SKILL_TRIAL_TEMPLATE.md"
+    ],
     "my agent forgets everything between sessions": [
       "templates/CLAUDE_TEMPLATE.md",
       "templates/CONCLUSIONS_TEMPLATE.md",
@@ -600,6 +603,13 @@
       "kind": "template",
       "what": "Self-scoring rubric for an agent setup: written rules alone stop at 5, caps for unanswered criticism, and a linked receipt for every score change.",
       "assumes": "Markdown, filled by hand. Template only, no tooling ships with it; the filled example is fictional.",
+      "selftest": null
+    },
+    {
+      "path": "templates/SKILL_TRIAL_TEMPLATE.md",
+      "kind": "template",
+      "what": "Record for one fair trial of a skill against no skill: same model, same tasks, a bar written before the first run, a blind judge, and three answers (shown, not shown, worse).",
+      "assumes": "Markdown, filled by hand; you can run the same model with and without the skill, and someone other than its author can judge. Template only, no runner or judge ships with it; the filled example is fictional.",
       "selftest": null
     },
     {

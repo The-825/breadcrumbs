@@ -876,3 +876,8 @@ Source: Maintainer decision-card answer of 2026-12-26, "Trial through January 31
 Ruling: `templates/money-toolkit/` ships free, open source workbooks for household money: budgets for a household, a first job, a teenager and a parent on a fixed income, and calculators for loans, debts, student loans, debt-to-income and buying a home. They serve a different reader than the rest of the kit, so they get their own front door, `site/money.html`, and say plainly that no agent, repo or code is needed. They hold made-up numbers only, and each rule or limit they use names its source. Building them needs openpyxl and LibreOffice. Using and checking them needs neither.
 Why: The maintainer asked for these as free tools for every age, kept apart from the data kits that are sold.
 Source: Maintainer direction of 2026-12-27. The separate front door is the agent's reading, put to the maintainer with the pull request.
+
+## D-104 · 2026-12-28 · A skill trial template ships, as a record with no runner
+Ruling: `templates/SKILL_TRIAL_TEMPLATE.md` ships as a hand-filled record for testing one skill against no skill: the same model on the same tasks, a bar written before the first run, a judge who cannot tell the two results apart, and three answers, shown, not shown or worse. No runner or judge ships with it, and the template says so where a reader meets it.
+Why: The kit helps a reader keep a skill library healthy and notice unused skills, but had nothing for the first question, whether a skill changes the result at all.
+Source: Maintainer direction of 2026-12-28 to build the gaps found in a review of public skill collections. Shipping it as a record with no runner is the agent's reading, put to the maintainer with the pull request.
