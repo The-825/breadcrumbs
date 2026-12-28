@@ -257,13 +257,17 @@ class TrialTests(unittest.TestCase):
                      "+Cancel anytime", "+    standardMonthly: 59,", "+Automatic renewal: every 12 months",
                      "+Your subscription will renew annually", "+Stripe charges the selected annual subscription",
                      "+It runs until it is canceled", "+Billed every quarter", "+Cancellation requires 30 days notice",
-                     "+Start a 14-day free trial", "+Save 20% off this week"):
+                     "+Start a 14-day free trial", "+Save 20% off this week",
+                     "+Pro costs USD 39", "+Pro costs USD39", "+Pro costs 39 USD", "+Pro costs €39", "+Pro costs &pound;39",
+                     "+Pro costs $&nbsp;39", "+Pro costs 39 dollars", "+Pro costs 1,900 cents", "+Pro is 39/month",
+                     "+Pro is <b>39</b> per month"):
             with self.subTest(line):
                 self.assertFalse(passes(line))
                 self.assertTrue(passes(line, name="docs/a.md"))
                 self.assertTrue(passes(line, customer_text=""))
         for line in ("+Compare two offers", "+const total = `${sum}`;", "+<button>Cancel</button>",
-                     "+Your weekly planner opens each month"):
+                     "+Your weekly planner opens each month", "+Income in 2024 dollars", "+Semester (2/yr)",
+                     "+Trusted by 39 schools"):
             with self.subTest(line):
                 self.assertTrue(passes(line))
 

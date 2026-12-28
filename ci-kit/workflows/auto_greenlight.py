@@ -78,11 +78,17 @@ RULES_NAMES = {"AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "CLAUDE.local.md"
 RULES_FILE = "AGENTS.md"
 LIST_START, LIST_END = "<!-- decisions in force: start -->", "<!-- decisions in force: end -->"
 
-# What a customer is promised: an amount ("$29", "$<b>29"), a price set in code ("standardMonthly: 49"),
-# or a refund, renewal, billing period or cancellation term.
+# What a customer is promised: an amount ("$29", "$<b>29", "USD 29", "29/month"), a price set in code
+# ("standardMonthly: 49"), or a refund, renewal, billing period or cancellation term.
 PERIOD = r"(?:month|annual|year|quarter|week)(?:ly)?"
+CURRENCY = r"(?:USD|EUR|GBP|CAD|AUD)"
+GAP = r"(?:\s|&nbsp;|&#0*160;|<[^>]*>)*"
 PROMISE = re.compile(
-    r"(?:\$|&#0*36;|&dollar;)(?:\s|<[^>]*>)*\d"
+    rf"(?:[$€£¥]|&#0*36;|&(?:dollar|euro|pound|yen);|\b{CURRENCY}){GAP}\d"
+    # "39 USD", "39 dollars", "39/month". Not a year of money ("2024 dollars") or "2/yr".
+    rf"|\d{GAP}{CURRENCY}\b"
+    r"|(?<!\d)(?!(?:19|20)\d\d\s)\d[\d,.]*\s?(?:dollars|euros|pounds|cents)\b"
+    rf"|\d\d{GAP}(?:/|\bper\b|\ban?\b)\s?(?:month|mo|year|yr)\b"
     rf"|(?:price|amount|usd|{PERIOD})(?:_?(?:cents|minor|amount|price|usd))?[\"']?\s*[:=]\s*[\"']?\d"
     r"|refund|money[- ]back|\brenew(?:s|als?|ed|ing)?\b|cancell?ation|\bnotice period\b|\bfree trial\b|\bdiscount|\d ?% off\b"
     rf"|\b(?:{PERIOD}|recurring)\s+(?:\w+\s+)?(?:subscription|plan|billing|charge|payment)s?\b"
