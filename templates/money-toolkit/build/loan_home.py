@@ -21,38 +21,6 @@ ORDER = [("Pay off the credit card", 5200, 5200), ("Fix the roof", 6500, 9800), 
          ("New water heater", 1400, 2300), ("Paint the house", 3000, 5500)]
 
 
-def dollars(x):
-    return f'TEXT({x},"$#,##0")'
-
-
-def span(n):
-    """A month count as '3 years 4 months'."""
-    y, m = f"INT(({n})/12)", f"MOD({n},12)"
-    return (f'IF({y}>0,{y}&IF({y}=1," year"," years"),"")&IF(AND({y}>0,{m}>0)," ","")'
-            f'&IF({m}>0,{m}&IF({m}=1," month"," months"),"")')
-
-
-def fields(s, r, rows, lc="B", vc="E"):
-    """Yellow boxes, one per row: (label, value, format, help)."""
-    for i, (label, v, nf, tip) in enumerate(rows):
-        q = r + i
-        put(s, f"{lc}{q}", label)
-        nxt = L(s[f"{vc}{q}"].column + 1)
-        s.merge_cells(f"{vc}{q}:{nxt}{q}")
-        inp(s, f"{vc}{q}", v, nf)
-        s[f"{nxt}{q}"].border = BOX
-        if tip:
-            put(s, f"{L(s[f'{vc}{q}'].column + 2)}{q}", tip, f(11, c=MID), al=Alignment(vertical="center", horizontal="left", indent=1))
-        s.row_dimensions[q].height = 22
-        a = f"{vc}{q}"
-        if nf == DATE:
-            dv_date(s, a)
-        elif nf in (PCT, "0.00%"):
-            dv_rate(s, a)
-        else:
-            dv_num(s, a)
-
-
 def build(sample, out):
     wb = new_book()
     X = lambda v: v if sample else None
@@ -460,22 +428,11 @@ def build(sample, out):
     small(s, "B39", "If the money is borrowed, like a home equity loan, put it in Loan payoff too. It has to be paid back.")
 
     # ---- Report
-    s = sheet(wb, "Report", [3, 26, 82])
-    title(s, "Report", "Every answer on one page. Print it, or save it as a PDF.", 3)
-    r = 4
-    for tab, cell in (("Loan payoff", "B12"), ("Debt payoff", "B15"), ("Student loans", "B18"), ("Debt-to-income", "B18"),
-                      ("Home purchase", "B20"), ("One-time money", "B19")):
-        put(s, f"B{r}", tab, f(13, True, GREEN), al=Alignment(vertical="center", horizontal="left", indent=1), bd=True)
-        put(s, f"C{r}", f"='{tab}'!{cell}", f(12), al=Alignment(wrap_text=True, vertical="center", horizontal="left", indent=1), bd=True)
-        s.row_dimensions[r].height = 58
-        r += 1
-    sec(s, f"B{r + 1}", "Before you decide")
-    for i, t in enumerate(["These are estimates from the numbers you typed. Change one and every page updates.",
-                           "Before you sign for a loan, compare the interest you pay in all, not just the monthly payment.",
-                           "A free or low-cost housing counselor approved by HUD can go over a home purchase with you: consumerfinance.gov/find-a-housing-counselor"]):
-        put(s, f"B{r + 2 + i}", "•", f(14, True, GOLD), al=Alignment(horizontal="right", vertical="top"))
-        put(s, f"C{r + 2 + i}", t, al=Alignment(wrap_text=True, vertical="top"))
-        s.row_dimensions[r + 2 + i].height = 34
+    report(wb, (("Loan payoff", "B12"), ("Debt payoff", "B15"), ("Student loans", "B18"), ("Debt-to-income", "B18"),
+                ("Home purchase", "B20"), ("One-time money", "B19")),
+           ["These are estimates from the numbers you typed. Change one and every page updates.",
+            "Before you sign for a loan, compare the interest you pay in all, not just the monthly payment.",
+            "A free or low-cost housing counselor approved by HUD can go over a home purchase with you: consumerfinance.gov/find-a-housing-counselor"])
     for name, breaks in (("Loan payoff", []), ("Debt payoff", []), ("Student loans", []), ("Debt-to-income", []),
                          ("Home purchase", [39]), ("One-time money", [])):
         print_pages(wb[name], breaks, 68)

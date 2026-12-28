@@ -19,17 +19,24 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 
 import check_workbooks  # noqa: E402
+import college_compare  # noqa: E402
 import household_plan  # noqa: E402
 import loan_home  # noqa: E402
 import monthly_budget as mb  # noqa: E402
+import rent_car  # noqa: E402
+import savings_retirement  # noqa: E402
 
 OUT = HERE.parent / "workbooks"
 BUILDS = {
     "household-money-plan": household_plan.build,
     "monthly-budget": lambda sample, out: mb.build(mb.HOUSEHOLD, sample, out),
+    "renter-budget": lambda sample, out: mb.build(mb.RENTER, sample, out),
     "first-job-budget": lambda sample, out: mb.build(mb.FIRST_JOB, sample, out),
     "my-first-budget": lambda sample, out: mb.build(mb.TEEN, sample, out),
     "loan-and-home-calculators": loan_home.build,
+    "renting-and-car-calculators": rent_car.build,
+    "college-comparison": college_compare.build,
+    "savings-and-retirement-calculators": savings_retirement.build,
 }
 CELL = re.compile(r'<c r="([A-Z]+\d+)"([^>]*)><f>(.*?)</f><v\s*/?>(?:[^<]*</v>)?</c>', re.S)
 

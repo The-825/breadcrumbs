@@ -19,6 +19,7 @@ from openpyxl.worksheet.pagebreak import Break
 GREEN, DEEP, GOLD, MID, INK, RED = "157347", "1B4332", "B5832A", "6B6B6B", "222222", "B3261E"
 BAR, PALE = "5FA67F", "DDE5DF"
 PAPER, INPUT, LINE, SOFT, PINK = "FAF7EF", "FFF6D6", "D9D9D0", "EAF1EC", "F9DEDC"
+HIDE_ZERO = "$#,##0;-$#,##0;"  # for chart tables, so an empty column has no label
 MONEY, CENTS, DATE, PCT = "$#,##0;-$#,##0;$0", "$#,##0.00", "mmm d, yyyy", "0.0%"
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
           "September", "October", "November", "December"]
@@ -28,7 +29,7 @@ COMMON_NOTES = [
     "Don't type account numbers, passwords or Social Security numbers in here. It never needs them.",
     "Your numbers stay in your own copy of this file. Nothing is sent anywhere.",
     "This is a planning tool, not financial, tax or legal advice.",
-    "Free and open source from The 825 (MIT license): github.com/The-825/breadcrumbs",
+    "Free and open source from The 825 (MIT license). How this was built, and the prompts to make your own with AI: github.com/The-825/breadcrumbs/tree/main/templates/money-toolkit",
 ]
 thin = Side(style="thin", color=LINE)
 BOX = Border(bottom=thin, top=thin, left=thin, right=thin)
@@ -245,6 +246,88 @@ def lines(ws, anchor, src, cats, vals, w, h, colors, skip=4, nf="$#,##0"):
     c.x_axis.tickLblPos, c.x_axis.tickLblSkip = "low", skip
     ws.add_chart(c, anchor)
     return c
+
+
+def dollars(x):
+    return f'TEXT({x},"$#,##0")'
+
+
+def span(n):
+    """A month count as '3 years 4 months'."""
+    y, m = f"INT(({n})/12)", f"MOD({n},12)"
+    return (f'IF({y}>0,{y}&IF({y}=1," year"," years"),"")&IF(AND({y}>0,{m}>0)," ","")'
+            f'&IF({m}>0,{m}&IF({m}=1," month"," months"),"")')
+
+
+def fields(s, r, rows, lc="B", vc="E"):
+    """Yellow boxes, one per row: (label, value, format, help)."""
+    for i, (label, v, nf, tip) in enumerate(rows):
+        q = r + i
+        put(s, f"{lc}{q}", label)
+        nxt = L(s[f"{vc}{q}"].column + 1)
+        s.merge_cells(f"{vc}{q}:{nxt}{q}")
+        inp(s, f"{vc}{q}", v, nf)
+        s[f"{nxt}{q}"].border = BOX
+        if tip:
+            put(s, f"{L(s[f'{vc}{q}'].column + 2)}{q}", tip, f(11, c=MID), al=Alignment(vertical="center", horizontal="left", indent=1))
+        s.row_dimensions[q].height = 22
+        a = f"{vc}{q}"
+        if nf == DATE:
+            dv_date(s, a)
+        elif nf in (PCT, "0.00%"):
+            dv_rate(s, a)
+        elif nf:
+            dv_num(s, a)
+
+
+def compare(s, r, rows, cols):
+    """Yellow boxes side by side: (label, [one value per column], format), or a plain string for a section title."""
+    for i, row in enumerate(rows):
+        q = r + i
+        s.row_dimensions[q].height = 21
+        if isinstance(row, str):
+            sec(s, f"B{q}", row)
+            continue
+        label, values, nf = row
+        put(s, f"B{q}", label)
+        for c, v in zip(cols, values):
+            inp(s, f"{c}{q}", v, nf)
+        rng = f"{cols[0]}{q}:{cols[-1]}{q}"
+        if nf in (PCT, "0.00%"):
+            dv_rate(s, rng)
+        elif nf:
+            dv_num(s, rng)
+
+
+def answers(s, r, names, rows, cols):
+    """A results table: names across the top, one worked-out row per (label, {col: formula}, format, bold)."""
+    head(s, r, 2, [""] + ["x"] * len(cols), {"x"})
+    s.row_dimensions[r].height = 36  # room for a name on two lines
+    for c in cols:
+        s[f"{c}{r}"] = names(c)
+    for i, (label, formula, nf, bold) in enumerate(rows):
+        q = r + 1 + i
+        s.row_dimensions[q].height = 21
+        tint = SOFT if bold else None
+        put(s, f"B{q}", label, f(12, bold), tint, bd=True)
+        for c in cols:
+            put(s, f"{c}{q}", formula(c), f(12, bold), tint, nf, Alignment(vertical="center", horizontal="right", indent=1), bd=True)
+
+
+def report(wb, items, notes):
+    s = sheet(wb, "Report", [3, 26, 82])
+    title(s, "Report", "Every answer on one page. Print it, or save it as a PDF.", 3)
+    r = 4
+    for tab, cell in items:
+        put(s, f"B{r}", tab, f(13, True, GREEN), al=Alignment(vertical="center", horizontal="left", indent=1), bd=True)
+        put(s, f"C{r}", f"='{tab}'!{cell}", f(12), al=Alignment(wrap_text=True, vertical="center", horizontal="left", indent=1), bd=True)
+        s.row_dimensions[r].height = 58
+        r += 1
+    sec(s, f"B{r + 1}", "Before you decide")
+    for i, t in enumerate(notes):
+        put(s, f"B{r + 2 + i}", "•", f(14, True, GOLD), al=Alignment(horizontal="right", vertical="top"))
+        put(s, f"C{r + 2 + i}", t, al=Alignment(wrap_text=True, vertical="top"))
+        s.row_dimensions[r + 2 + i].height = 34
 
 
 def print_pages(ws, before, scale=78):

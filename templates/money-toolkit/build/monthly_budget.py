@@ -1,6 +1,6 @@
-"""Monthly budget, in three versions: a household, a first job, and a teenager.
+"""Monthly budget, in four versions: a household, a renter, a first job, and a teenager.
 
-One generator, three profiles. The tabs and formulas are the same; the categories,
+One generator, four profiles. The tabs and formulas are the same; the categories,
 the groups and the wording change with the reader.
 """
 import datetime as dt
@@ -80,6 +80,30 @@ FIRST_JOB = Profile(
     guide_note="Needs and wants: stay at or under the guide. Savings: reach it or go over.",
     seed=11,
 )
+RENTER = Profile(
+    "Renter budget",
+    "Rent, bills and roommates planned first, so the rest of the month is yours.",
+    ["Housing", "Getting around", "Food", "Personal", "Debt", "Savings"],
+    [
+        ("Rent", "Housing", 1050), ("Electric, gas and water", "Housing", 85), ("Internet", "Housing", 35),
+        ("Renters insurance", "Housing", 16), ("Parking or pet rent", "Housing", 40), ("Laundry and supplies", "Housing", 35),
+        ("Car payment", "Getting around", 245), ("Gas or transit", "Getting around", 120), ("Car insurance", "Getting around", 130),
+        ("Groceries", "Food", 340), ("Eating out", "Food", 140),
+        ("Phone", "Personal", 45), ("Health costs", "Personal", 50), ("Streaming", "Personal", 25), ("Fun", "Personal", 110),
+        ("Clothes and haircuts", "Personal", 60),
+        ("Credit card", "Debt", 75), ("Student loan", "Debt", 160),
+        ("Emergency fund", "Savings", 150), ("Next move", "Savings", 100),
+    ],
+    32,
+    [("Take-home pay", 2980), ("Side work", 160)],
+    [("Emergency fund", 4500, 700, 150, D(2029, 1, 1)), ("Next move: deposit and first month", 2800, 500, 100, D(2028, 9, 1))],
+    [
+        "Living with roommates? Put in only your share of the rent and bills.",
+        "Your deposit is your money until the landlord has a reason to keep some. Take photos the day you move in.",
+        "Looking for a place? The renting and car calculators show what rent fits and compare places side by side.",
+    ],
+    seed=17,
+)
 TEEN = Profile(
     "My first budget",
     "Know what you have, what you spent, and when you can buy the thing.",
@@ -105,7 +129,7 @@ TEEN = Profile(
 def sample_log(p):
     """January to April 2027, made up from the plan with a fixed seed so rebuilds match."""
     rnd, out = random.Random(p.seed), []
-    fixed = {"Rent or mortgage", "Car payment", "Car insurance", "Rent and utilities", "Phone", "Streaming",
+    fixed = {"Rent", "Internet", "Renters insurance", "Parking or pet rent", "Rent or mortgage", "Car payment", "Car insurance", "Rent and utilities", "Phone", "Streaming",
              "Student loan", "Student loan payment", "Child care", "Gym", "Phones and internet", "Streaming and apps"}
     for mo in range(1, 5):
         for name, amount in p.income:
