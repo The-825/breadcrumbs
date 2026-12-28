@@ -199,8 +199,11 @@ jobs:
           current = auto_dst.read_text() if auto_dst.exists() else ""
           own_lines = []
           for key in ("OWNER_ONLY", "CUSTOMER_TEXT", "TRIAL_UNTIL", "TRIAL_ZONE"):
-              line = re.search(rf"^ +{key}:.*$", current, re.MULTILINE)
+              line = re.search(rf"^( +){key}:.*$", current, re.MULTILINE)
               if line:
+                  # Only one line is carried over, so a longer value would come out empty and turn the hold off.
+                  if re.match(rf"\n(?:[ \t]*\n)*{line[1]} +[^\s#]", current[line.end():]):
+                      raise SystemExit(f"auto-greenlight.yml: put {key} on one line, so a sync can keep it")
                   own_lines.append((rf"^ +{key}:.*$", lambda m, kept=line[0]: kept))
 
           changed_auto = render(

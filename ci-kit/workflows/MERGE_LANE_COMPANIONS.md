@@ -64,9 +64,9 @@ It never merges. Codex may not review a later push by itself, so agents ask for 
 
 `OWNER_ONLY` adds your own globs to the operator-only list, which suits whole pages such as
 terms, privacy and refunds. `CUSTOMER_TEXT` names the files customers read or pay from. A PR
-there waits only when a line it adds or removes states a price or a refund or renewal term,
+there waits only when a line it adds or removes states a price or a refund, renewal, billing or cancellation term,
 or when GitHub gives no diff to read. It reads line by line, so a price put together from
-parts is not caught. The weekly sync keeps your values for both. The failure it prevents: a
+parts is not caught. The weekly sync keeps your values for both, so put each on one line; it stops if one is longer. The failure it prevents: a
 reviewed, green PR that changes what customers were promised before the owner sees it.
 
 To try a wider rule for a while,

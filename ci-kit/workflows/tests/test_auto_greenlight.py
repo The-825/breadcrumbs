@@ -254,12 +254,15 @@ class TrialTests(unittest.TestCase):
                                  **{"customer_text": "*.html, js/*", **kw})
         for line in ("+Pro is $39 a month", "-Pro is $29 a month", "+<b>$</b><span>39</span>", "+&#36;39", "+const PRICE_CENTS = 3900;",
                      '+  "amount":900,', "+Ask for a refund within 14 days", "+Your plan renews each month", "+To cancel, email us",
-                     "+Cancel anytime"):
+                     "+Cancel anytime", "+    standardMonthly: 59,", "+Automatic renewal: every 12 months",
+                     "+Your subscription will renew annually", "+Stripe charges the selected annual subscription",
+                     "+It runs until it is canceled", "+Billed every quarter"):
             with self.subTest(line):
                 self.assertFalse(passes(line))
                 self.assertTrue(passes(line, name="docs/a.md"))
                 self.assertTrue(passes(line, customer_text=""))
-        for line in ("+Compare two offers", "+const total = `${sum}`;", "+<button>Cancel</button>"):
+        for line in ("+Compare two offers", "+const total = `${sum}`;", "+<button>Cancel</button>",
+                     "+Your weekly planner opens each month"):
             with self.subTest(line):
                 self.assertTrue(passes(line))
 

@@ -78,11 +78,16 @@ RULES_NAMES = {"AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "CLAUDE.local.md"
 RULES_FILE = "AGENTS.md"
 LIST_START, LIST_END = "<!-- decisions in force: start -->", "<!-- decisions in force: end -->"
 
-# What a customer is promised: an amount ("$29", "$<b>29"), a price set in code, or a refund or renewal term.
+# What a customer is promised: an amount ("$29", "$<b>29"), a price set in code ("standardMonthly: 49"),
+# or a refund, renewal, billing period or cancellation term.
+PERIOD = r"(?:month|annual|year|quarter|week)(?:ly)?"
 PROMISE = re.compile(
     r"(?:\$|&#0*36;|&dollar;)(?:\s|<[^>]*>)*\d"
-    r"|(?:price|amount|usd)(?:_?(?:cents|minor|amount))?[\"']?\s*[:=]\s*[\"']?\d"
-    r"|refund|money[- ]back|\brenews\b|\bto cancel\b|\bcancel (?:any ?time|your|my)\b",
+    rf"|(?:price|amount|usd|{PERIOD})(?:_?(?:cents|minor|amount|price|usd))?[\"']?\s*[:=]\s*[\"']?\d"
+    r"|refund|money[- ]back|\brenew(?:s|als?)?\b"
+    rf"|\b(?:{PERIOD}|recurring)\s+(?:\w+\s+)?(?:subscription|plan|billing|charge|payment)s?\b"
+    rf"|\b(?:billed|charged)\s+(?:\w+\s+)?(?:{PERIOD}|each|every|per)\b"
+    r"|\bto cancel\b|\bcancel (?:any ?time|your|my)\b|\buntil (?:\w+ ){0,3}cancel",
     re.IGNORECASE)
 
 
