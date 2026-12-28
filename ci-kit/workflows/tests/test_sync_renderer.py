@@ -22,13 +22,16 @@ def renderer_script():
 
 
 class SyncRendererTests(unittest.TestCase):
-    def render(self, **overrides):
+    def render(self, own=None, **overrides):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             source = root / "_cikit-src/ci-kit/workflows"
             source.mkdir(parents=True)
             for name in ("greenlight-all.yml", "greenlight-command.yml", "auto-greenlight.yml", "auto_greenlight.py"):
                 shutil.copyfile(ROOT / "ci-kit/workflows" / name, source / name)
+            if own is not None:
+                (root / ".github/workflows").mkdir(parents=True)
+                (root / ".github/workflows/auto-greenlight.yml").write_text(own, encoding="utf-8")
             env = os.environ.copy()
             env.update({
                 "APPROVAL_LABEL": "review #1",
@@ -60,6 +63,14 @@ class SyncRendererTests(unittest.TestCase):
         self.assertIn("AGENT_PREFIX: claude/,codex/", rendered["auto-greenlight.yml"])
         self.assertIn("labels.*.name, 'review #1')", rendered["auto-greenlight.yml"])
         self.assertNotIn("'ship-it'", rendered["auto-greenlight.yml"])
+
+    def test_a_sync_keeps_the_repos_own_policy_lines(self):
+        own = '          OWNER_ONLY: terms.html,scripts/*   # Pages\n          TRIAL_UNTIL: "2027-01-31"   # Trial\n'
+        text = self.render(own=own)[1]["auto-greenlight.yml"]
+        for line in own.splitlines():
+            self.assertEqual(text.splitlines().count(line), 1)
+        self.assertEqual((text.count("OWNER_ONLY:"), text.count("TRIAL_UNTIL:")), (1, 1))
+        self.assertIn('CUSTOMER_TEXT: ""', text)
 
     def test_invalid_caller_values_fail_before_rendering(self):
         for value in (

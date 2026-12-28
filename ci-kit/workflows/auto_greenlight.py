@@ -16,6 +16,10 @@ A PR earns the approval label only when ALL of these hold on its current head:
   5. No changed file is on the operator-only list (EXCLUDED plus the repo's
      own OWNER_ONLY globs), and the PR deletes or renames nothing. Those still
      wait for a human label.
+  6. In the files customers read or pay from (the repo's CUSTOMER_TEXT globs),
+     no added or removed line states a price or a refund or renewal term. This
+     reads one line at a time, so a price put together from parts, or wording
+     that names neither, is not caught. List whole terms pages in OWNER_ONLY.
 
 A time-boxed trial can widen this. TRIAL_UNTIL is its last day (YYYY-MM-DD,
 in TRIAL_ZONE). While it runs, an AGENTS.md change that touches nothing
@@ -38,6 +42,7 @@ import fnmatch
 import html
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -72,6 +77,13 @@ EXCLUDED = (
 RULES_NAMES = {"AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "CLAUDE.local.md", "GEMINI.md"}
 RULES_FILE = "AGENTS.md"
 LIST_START, LIST_END = "<!-- decisions in force: start -->", "<!-- decisions in force: end -->"
+
+# What a customer is promised: an amount ("$29", "$<b>29"), a price set in code, or a refund or renewal term.
+PROMISE = re.compile(
+    r"(?:\$|&#0*36;|&dollar;)(?:\s|<[^>]*>)*\d"
+    r"|(?:price|amount|usd)(?:_?(?:cents|minor|amount))?[\"']?\s*[:=]\s*[\"']?\d"
+    r"|refund|money[- ]back|\brenews\b|\bto cancel\b|\bcancel (?:any ?time|your|my)\b",
+    re.IGNORECASE)
 
 
 def trial_running(until: str, zone: str, now: datetime.datetime | None = None) -> bool:
@@ -113,6 +125,23 @@ def excluded_reason(files: list[dict], extra: tuple[str, ...] = ()) -> str | Non
                 return f"operator-only path: {name}"
         if name.rsplit("/", 1)[-1] in RULES_NAMES:
             return f"operator-only path: {name}"
+    return None
+
+
+def promise_reason(files: list[dict], customer_text: tuple[str, ...]) -> str | None:
+    """Why a change to what customers are promised needs the operator, or None when nothing shows one."""
+    for f in files:
+        name = f.get("filename", "")
+        if not any(fnmatch.fnmatch(name.lower(), g.lower()) for g in customer_text):
+            continue
+        patch = f.get("patch")
+        if patch is None:
+            # GitHub leaves the diff out when a file is binary or too large. No changed lines means nothing to read.
+            if f.get("changes"):
+                return f"customer file too large to check: {name}"
+            continue
+        if any(line[:1] in "+-" and PROMISE.search(line) for line in patch.splitlines()):
+            return f"customer price or terms: {name}"
     return None
 
 
@@ -174,7 +203,7 @@ def codex_verdict(head_sha: str, comments: list[dict]) -> str:
 
 def decide(pr: dict, runs: list[dict], comments: list[dict], files: list[dict],
            prefixes: list[str], default_branch: str, label: str,
-           owner_only: tuple[str, ...] = ()) -> tuple[bool, str]:
+           owner_only: tuple[str, ...] = (), customer_text: tuple[str, ...] = ()) -> tuple[bool, str]:
     head = pr.get("head") or {}
     if pr.get("draft"):
         return False, "draft"
@@ -191,7 +220,7 @@ def decide(pr: dict, runs: list[dict], comments: list[dict], files: list[dict],
         return False, "mergeability not computed yet"
     if state == "dirty":
         return False, "merge conflict"
-    reason = excluded_reason(files, owner_only)
+    reason = excluded_reason(files, owner_only) or promise_reason(files, customer_text)
     if reason:
         return False, reason
     ok, why = checks_green(runs)
@@ -261,7 +290,8 @@ def main() -> int:
     if os.environ.get("TRIAL_ONLY", "").strip().lower() == "true" and not trial:
         print("The trial is over, so approval labels are the operator's again.")
         return 0
-    owner_only = tuple(g.strip() for g in os.environ.get("OWNER_ONLY", "").split(",") if g.strip())
+    owner_only, customer_text = (tuple(g.strip() for g in os.environ.get(key, "").split(",") if g.strip())
+                                 for key in ("OWNER_ONLY", "CUSTOMER_TEXT"))
     repo = os.environ["REPO"]
     label = os.environ["APPROVAL_LABEL"]
     prefixes = [p for p in os.environ.get("AGENT_PREFIX", "claude/,codex/").split(",") if p]
@@ -283,7 +313,7 @@ def main() -> int:
             ok, why = False, "file list truncated"
         else:
             ok, why = decide(pr, runs, comments, without_list_change(repo, pr, files) if trial else files,
-                             prefixes, default_branch, label, owner_only)
+                             prefixes, default_branch, label, owner_only, customer_text)
         if ok:
             keep = False
             try:

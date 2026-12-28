@@ -121,6 +121,7 @@ jobs:
           AGENT_PREFIX: claude/,codex/ # EDIT ME: comma-separated agent branch namespaces
           MERGE_GATE_WORKFLOW: automerge.yml   # EDIT ME: your merge gate's filename
           OWNER_ONLY: ""   # Optional: more comma-separated globs that always wait for the operator
+          CUSTOMER_TEXT: ""   # Optional: globs of files customers read or pay from; a changed price or refund term there waits for the operator
           TRIAL_UNTIL: ""   # Optional: last day of a wider trial, YYYY-MM-DD (see auto_greenlight.py)
           TRIAL_ZONE: UTC   # The time zone that day is read in
         run: python3 .github/scripts/auto_greenlight.py

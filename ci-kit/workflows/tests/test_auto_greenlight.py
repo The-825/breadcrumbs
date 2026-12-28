@@ -182,7 +182,7 @@ class TrialTests(unittest.TestCase):
     """The trial widens the rule only while it runs, and never past the generated list."""
 
     def evaluate(self, after=RULES.replace("- D-1: old", "- D-1: old\n- D-2: new"), before=RULES, until="2027-01-31",
-                 day=15, trial_only="", owner_only="", files=None, states=("clean",)):
+                 day=15, trial_only="", owner_only="", customer_text="", files=None, states=("clean",)):
         files = files or [{"filename": "AGENTS.md", "status": "modified"}, {"filename": "docs/a.md", "status": "modified"}]
         labeled, seen = [], iter(states)
 
@@ -205,7 +205,7 @@ class TrialTests(unittest.TestCase):
         clock = mock.Mock(wraps=datetime.datetime)
         clock.now.return_value = datetime.datetime(2027, 1, 1, tzinfo=datetime.timezone.utc) + datetime.timedelta(days=day - 1)
         env = {"REPO": "o/r", "APPROVAL_LABEL": "ship-it", "ONLY_PR": "7", "MERGE_GATE_WORKFLOW": "", "TRIAL_UNTIL": until,
-               "TRIAL_ZONE": "America/Los_Angeles", "TRIAL_ONLY": trial_only, "OWNER_ONLY": owner_only}
+               "TRIAL_ZONE": "America/Los_Angeles", "TRIAL_ONLY": trial_only, "OWNER_ONLY": owner_only, "CUSTOMER_TEXT": customer_text}
         with mock.patch.object(ag, "gh_json", fake_json), mock.patch.object(ag.subprocess, "run", fake_run), \
                 mock.patch.object(ag.datetime, "datetime", clock), mock.patch.object(ag.time, "sleep"), \
                 mock.patch.dict(ag.os.environ, env), mock.patch("builtins.print"):
@@ -246,6 +246,27 @@ class TrialTests(unittest.TestCase):
         files = [{"filename": "scripts/check.py", "status": "modified"}]
         self.assertTrue(self.evaluate(files=files))
         self.assertFalse(self.evaluate(files=files, owner_only="ci-kit/*, scripts/*"))
+
+    def test_a_changed_price_or_term_waits_in_the_files_customers_read(self):
+        def passes(*lines, name="shop/index.html", **kw):
+            patch = "\n".join(("@@ -1,2 +1,2 @@ was $5", " Pro is $29 a month", *lines))
+            return self.evaluate(files=[{"filename": name, "status": "modified", "changes": 2, "patch": patch}],
+                                 **{"customer_text": "*.html, js/*", **kw})
+        for line in ("+Pro is $39 a month", "-Pro is $29 a month", "+<b>$</b><span>39</span>", "+&#36;39", "+const PRICE_CENTS = 3900;",
+                     '+  "amount":900,', "+Ask for a refund within 14 days", "+Your plan renews each month", "+To cancel, email us",
+                     "+Cancel anytime"):
+            with self.subTest(line):
+                self.assertFalse(passes(line))
+                self.assertTrue(passes(line, name="docs/a.md"))
+                self.assertTrue(passes(line, customer_text=""))
+        for line in ("+Compare two offers", "+const total = `${sum}`;", "+<button>Cancel</button>"):
+            with self.subTest(line):
+                self.assertTrue(passes(line))
+
+    def test_a_customer_file_with_no_diff_to_read_waits(self):
+        page = {"filename": "index.html", "status": "modified"}
+        self.assertFalse(self.evaluate(files=[{**page, "changes": 900}], customer_text="*.html"))
+        self.assertTrue(self.evaluate(files=[{**page, "changes": 0}], customer_text="*.html"))
 
     def test_one_unreadable_pr_does_not_stop_the_sweep(self):
         judged = []

@@ -194,6 +194,15 @@ jobs:
               ],
           )
 
+          # These lines are the repo's own policy, so a sync keeps them as they are.
+          auto_dst = dst_dir / "auto-greenlight.yml"
+          current = auto_dst.read_text() if auto_dst.exists() else ""
+          own_lines = []
+          for key in ("OWNER_ONLY", "CUSTOMER_TEXT", "TRIAL_UNTIL", "TRIAL_ZONE"):
+              line = re.search(rf"^ +{key}:.*$", current, re.MULTILINE)
+              if line:
+                  own_lines.append((rf"^ +{key}:.*$", lambda m, kept=line[0]: kept))
+
           changed_auto = render(
               "auto-greenlight.yml",
               "Auto-greenlight safe agent PRs",
@@ -203,7 +212,7 @@ jobs:
                    lambda m: "contains(github.event.pull_request.labels.*.name, '" + approval_label + "')"),
                   (r'^(\s*AGENT_PREFIX:\s*)\S+(.*)$', lambda m: m.group(1) + agent_prefix + m.group(2)),
                   (r'^(\s*MERGE_GATE_WORKFLOW:\s*)\S+(.*)$', lambda m: m.group(1) + merge_gate_workflow + m.group(2)),
-              ],
+              ] + own_lines,
           )
           script_src = (src_dir / "auto_greenlight.py").read_text()
           script_dst = pathlib.Path(".github/scripts/auto_greenlight.py")
