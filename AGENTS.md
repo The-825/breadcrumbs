@@ -137,4 +137,5 @@ entries that touch your work before you start. The ledger wins if the two differ
 - D-102 (2026-12-26): Agent PRs merge themselves in a trial through January 31, 2027
 - D-103 (2026-12-27): A free money toolkit ships for households
 - D-104 (2026-12-28): A skill trial template ships, as a record with no runner
+- D-105 (2026-12-28): The money toolkit covers renting, cars, college, savings and retirement, with prompts
 <!-- decisions in force: end -->

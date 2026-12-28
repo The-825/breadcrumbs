@@ -39,7 +39,7 @@ Copy-paste starting points for the working files an agent-assisted repo needs. T
 | [concept-lineage/](concept-lineage/README.md) | Read-only concept lineage validator and renderer: where an idea came from, which consumers decided what, and the receipts behind each decision. Labels describe supplied evidence and grant no authority. |
 | [intake-follow-up/](intake-follow-up/README.md) | Local synthetic browser prototype of an intake and follow-up workflow, with Node checks. Invented records only; nothing is connected, sent, or persisted. |
 | [workflow-worksheets/](workflow-worksheets/README.md) | Copy-and-adapt worksheets for estimating workflow capacity, requesting a bounded change, and handing routine maintenance between owners, plus fillable copies of the twelve worksheets from *From Archivist to Architect* |
-| [money-toolkit/](money-toolkit/README.md) | Free budget workbooks for a household, a first job, a teenager or a parent on a fixed income, plus loan, debt, student loan, debt-to-income and home calculators. For any household, no agents or code |
+| [money-toolkit/](money-toolkit/README.md) | Free budget workbooks for renters, households, first jobs, teenagers and parents on a fixed income. Calculators for rent, cars, college, loans, savings, 529 plans, retirement and homes, and a prompt to build your own. For any household, no agents or code |
 
 The templates reference each other (the rules file points at the state file, the ledger, and the conclusions store). They work fine alone, but they were designed as a set.
 
