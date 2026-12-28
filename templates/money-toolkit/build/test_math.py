@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fill blank workbooks with random and awkward numbers, recalculate, and check every answer.
 
-Assumes openpyxl and LibreOffice. Takes under a minute.
+Assumes openpyxl and LibreOffice. Takes a minute or two.
 
     python3 templates/money-toolkit/build/test_math.py
 """
@@ -86,8 +86,66 @@ def loans(wb, rnd, case):
         fill("One-time money", "H", r, [rnd.choice([None, low + 500, low * 2])])
 
 
-PLANS = [("household-money-plan", household, 6), ("monthly-budget", budget, 4), ("first-job-budget", budget, 2),
-         ("my-first-budget", budget, 2), ("loan-and-home-calculators", loans, 12)]
+def put(wb, tab, col, first, values):
+    for i, v in enumerate(values):
+        wb[tab][f"{col}{first + i}"] = v
+
+
+def renting(wb, rnd, case):
+    rate = lambda hi: rnd.choice([0, round(rnd.uniform(0.001, hi), 4), round(rnd.uniform(0.001, hi), 4)])
+    put(wb, "Rent that fits", "F", 4, [rnd.choice([0, rnd.randint(900, 15000)]), rnd.randint(700, 11000), rnd.choice([0.25, 0.3, 0.5]), rnd.randint(0, 400),
+                                       rnd.randint(0, 40), rnd.randint(0, 2000), rnd.randint(200, 4000), rnd.randint(0, 900), rnd.choice([0, 2.5, 3])])
+    for c in "CDEF"[:rnd.randint(1, 4)]:
+        put(wb, "Compare places", c, 6, [rnd.randint(300, 4000)] + [rnd.randint(0, 300) for _ in range(5)])
+        put(wb, "Compare places", c, 13, [rnd.randint(0, 4000), rnd.randint(0, 800), rnd.choice([0, 1, 2, 3]), rnd.randint(0, 2000)])
+        put(wb, "Compare places", c, 18, [rnd.choice([1, 6, 12, 13, 24]), rnd.choice([0, 0, 0.5, 1])])
+    put(wb, "Rent or buy", "F", 4, [rnd.randint(500, 6000), rnd.randint(0, 40), rate(0.08), rnd.randint(60000, 1500000), rnd.choice([0, 0.035, 0.1, 0.2, 1]),
+                                    rnd.uniform(0, 0.06), rate(0.12), rnd.choice([1, 10, 15, 30]), rnd.uniform(0, 0.03), rnd.randint(0, 6000), rnd.randint(0, 600),
+                                    rate(0.015), rnd.uniform(0, 0.03), rate(0.08), rnd.uniform(0, 0.1), rate(0.08), rnd.randint(1, 30)])
+    for c in "CDE"[:rnd.randint(1, 3)]:
+        price = rnd.randint(1500, 90000)
+        put(wb, "Compare cars", c, 6, [price, rnd.randint(0, 6000), rnd.choice([0, 2500, price * 2]), rate(0.25), rnd.choice([1, 3, 4.5, 7])])
+        put(wb, "Compare cars", c, 12, [rnd.randint(0, 500), rnd.choice([0, 400, 2500]), rnd.choice([None, 22, 41.5]), rnd.uniform(2, 6), rnd.choice([None, 60]),
+                                        rnd.randint(0, 300), rnd.randint(0, 900), rnd.randint(0, 200)])
+        put(wb, "Compare cars", c, 21, [rnd.choice([1, 2.5, 6, 12]), rnd.randint(0, price)])
+
+
+def college(wb, rnd, case):
+    for c in "CDEF"[:rnd.randint(1, 4)]:
+        put(wb, "Colleges", c, 6, [rnd.randint(0, 65000), rnd.randint(1, 22000), rnd.randint(0, 2000), rnd.randint(0, 5000)])
+        put(wb, "Colleges", c, 11, [rnd.choice([0, 9000, 40000]), rnd.choice([0, 7000, 60000]), rnd.choice([0, 0.5, 1])])
+        put(wb, "Colleges", c, 15, [rnd.choice([0, 4000, 30000]), rnd.randint(0, 4000)])
+        put(wb, "Colleges", c, 18, [rnd.randint(1, 6), rnd.choice([0, 0.03, 0.08]), rnd.choice([None, 35000, 90000]), rnd.choice([None, 0.6])])
+    put(wb, "Colleges", "C", 25, rnd.choice([[5500, 6500, 7500, 31000], [9500, 10500, 12500, 57500], [0, 0, 0, 0]]))
+    if case == 1:
+        put(wb, "Colleges", "C", 29, [0, 0, 0, 0])
+    wb["Colleges"]["C35"] = rnd.choice([None, 41000])
+
+
+def savings(wb, rnd, case):
+    """The last case has a goal that interest alone reaches."""
+    rate = lambda hi: rnd.choice([0, round(rnd.uniform(0.001, hi), 4), round(rnd.uniform(0.001, hi), 4)])
+    start = rnd.choice([D(2027, 1, 31), D(2027, rnd.randint(1, 12), rnd.randint(1, 28))])
+    put(wb, "Savings goal", "F", 5, [rnd.randint(200, 60000), rnd.choice([0, 500, 70000]), start, start + dt.timedelta(rnd.choice([1, 29, 200, 900, 5000])),
+                                     rate(0.07), rnd.choice([None, 40, 900])])
+    if case == 17:
+        put(wb, "Savings goal", "F", 5, [1100, 1000, D(2027, 1, 31), D(2029, 1, 31), 0.1, None])
+    put(wb, "Savings account", "F", 4, [rnd.randint(0, 50000), rnd.randint(1, 900), rate(0.06), rnd.choice([None, 0.05]), rnd.choice([0.5, 1, 7, 30])])
+    put(wb, "529 plan", "F", 4, [rnd.choice([0, 0, 9, 17, 18, 20]), 18, rnd.randint(1, 6), rnd.randint(0, 40000), rnd.choice([0, 100, 1500]), rate(0.1),
+                                 rnd.randint(3000, 95000), rate(0.07), rnd.choice([None, 0.3, 1])])
+    age = rnd.choice([16, 34, 49, 58, 62])
+    put(wb, "Retirement", "F", 4, [age, age + rnd.choice([1, 6, 20, 54]), rnd.randint(0, 900000), rnd.choice([0, 45000, 400000]), rnd.choice([0, 0.03, 0.15, 1]),
+                                   rnd.choice([0, 0.5, 1, 2]), rnd.choice([0, 0.04, 0.06]), rnd.choice([0, 1800, 3000]), rnd.choice([0, 2000, 20000]), rate(0.06),
+                                   rate(0.1), rate(0.06), 0.04])
+    for r in range(7, 7 + rnd.randint(1, 12)):
+        for c, v in zip("BEGHJ", (f"Bill {r}", rnd.randint(20, 5000), rnd.choice([None, 1, 2, 4]), D(2027, 1, 1) + dt.timedelta(rnd.randint(-60, 700)), rnd.choice([None, 50, 6000]))):
+            wb["Yearly bills"][f"{c}{r}"] = v
+    wb["Yearly bills"]["F4"] = D(2027, 1, 31)
+
+
+PLANS = [("household-money-plan", household, 6), ("monthly-budget", budget, 4), ("renter-budget", budget, 2), ("first-job-budget", budget, 2),
+         ("my-first-budget", budget, 2), ("loan-and-home-calculators", loans, 12), ("renting-and-car-calculators", renting, 16),
+         ("college-comparison", college, 14), ("savings-and-retirement-calculators", savings, 18)]
 
 
 def main():

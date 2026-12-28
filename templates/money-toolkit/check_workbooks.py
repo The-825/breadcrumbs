@@ -27,7 +27,10 @@ RID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 EPOCH = dt.date(1899, 12, 30)
 MONTHS = list(calendar.month_name)[1:]
 # Charts whose rows a person fills in. Each has to cover every row they can use.
-FULL_CHARTS = {"Goals": ("Lists!R2:R6", "Lists!S2:S6"), "One-time money": ("Engine!AQ2:AQ11", "Engine!AR2:AR11", "Engine!AS2:AS11")}
+FULL_CHARTS = {"Goals": ("Lists!R2:R6", "Lists!S2:S6"), "One-time money": ("Engine!AQ2:AQ11", "Engine!AR2:AR11", "Engine!AS2:AS11"),
+               "Yearly bills": ("Engine!AO2:AO13", "Engine!AP2:AP13"), "Compare places": ("Engine!E2:E5", "Engine!F2:F5", "Engine!G2:G5"),
+               "Compare cars": ("Engine!S2:S4", "Engine!T2:T4", "Engine!U2:U4"),
+               "Side by side": tuple(f"Engine!A{c}2:A{c}5" for c in "CDEFG")}
 
 
 def sheet_parts(path):
@@ -310,12 +313,272 @@ def check_loans(b, t):
             t.same(b.get(s, f"L{r}"), "Yes" if high_left >= 0 else "If costs stay low" if low_left >= 0 else "No", f"One-time money covered, row {r}")
 
 
+def balance_after(owed, rate, n, months):
+    """What is still owed after some months, paid down one month at a time."""
+    p = payment(owed, rate, n) if owed else 0
+    for _ in range(min(months, n)):
+        owed = owed * (1 + rate / 12) - p
+    return 0 if months >= n else owed
+
+
+def check_rent_car(b, t):
+    s = "Rent that fits"
+    pay, home, share, util, ins, debt, rest, save, times = (b.num(s, f"F{r}") for r in range(4, 13))
+    limits = []
+    for ref, ok, want in (("E17", pay, max(0, pay * share - util)), ("H17", home, max(0, home - util - ins - debt - rest - save)),
+                          ("K17", pay and times, pay / times if times else 0)):
+        if ok:
+            limits.append(want)
+            t.same(b.get(s, ref), want, f"{s} {ref}")
+    if limits:
+        t.same(b.get(s, "B17"), min(limits), "Rent that fits")
+
+    s, real, cash = "Compare places", {}, {}
+    for c in "CDEF":
+        v = {r: b.num(s, f"{c}{r}") for r in range(6, 20)}
+        if v[6] and v[18]:
+            other = v[7] + v[8] + v[9] + v[10] + v[11]
+            whole = v[6] * (v[18] - v[19]) + other * v[18] + v[14] + v[16]
+            real[c], cash[c] = whole / v[18], v[13] + v[14] + v[16] + v[6] * v[15]
+            for r, want in ((24, v[6] + other), (25, cash[c]), (26, whole), (27, real[c])):
+                t.same(b.get(s, f"{c}{r}"), want, f"{s} {c}{r}")
+    if real:
+        names = b.get(s, f"{min(real, key=real.get)}4"), b.get(s, f"{min(cash, key=cash.get)}4")
+        t.true(b.get(s, "B21").startswith(names[0]) and f". {names[1]} takes the least cash" in b.get(s, "B21"), "Compare places names the wrong place")
+
+    s = "Rent or buy"
+    rent, rins, up, price, down, close, rate, years, tax, ins, hoa, pmi, fix, grow, sell, earn, stay = (b.num(s, f"F{r}") for r in range(4, 21))
+    if rent and price and years and stay:
+        loan, cash_in = price * (1 - down), price * (down + close)
+        p = payment(loan, rate, years * 12)
+        owed, rented, owned, value, wins = loan, 0.0, cash_in, price, None
+        for y in range(1, 31):
+            rented += 12 * (rent + rins) * (1 + up) ** (y - 1)
+            owned += value * (tax + fix) + (ins + 12 * hoa) * (1 + up) ** (y - 1)
+            if owed > 0.8 * price + 0.005:
+                owned += pmi * owed
+            for _ in range(12):
+                if y <= years:
+                    owed, owned = owed * (1 + rate / 12) - p, owned + p
+            owed = 0 if y >= years else owed
+            value *= 1 + grow
+            renting = rented - cash_in * ((1 + earn) ** y - 1)
+            buying = owned - (value * (1 - sell) - owed)
+            wins = y if wins is None and buying <= renting else wins
+            if y == stay:
+                t.same(b.get(s, "B25"), renting, "Cost of renting", 1)
+                t.same(b.get(s, "E25"), buying, "Cost of buying", 1)
+                t.true(f"{'buying' if buying < renting else 'renting'} costs about" in b.get(s, "B22"), "Rent or buy names the wrong one")
+        t.same(b.get(s, "H25"), wins or "Never", "Year buying starts to win", 0)
+
+    s, owning = "Compare cars", {}
+    for c in "CDE":
+        v = {r: b.num(s, f"{c}{r}") for r in range(6, 23)}
+        owed = max(0, v[6] + v[7] - v[8])
+        n, keep = int(v[10] * 12 + 0.5), int(v[21] * 12 + 0.5)
+        if not v[6] or not keep or (owed and not n):
+            continue
+        p = payment(owed, v[9], n) if owed else 0
+        fuel = (v[13] / v[14] * v[15] if v[14] else 0) + v[16]
+        run = v[12] + fuel + v[17] + v[18] / 12 + v[19]
+        left = balance_after(owed, v[9], n, keep) if owed else 0
+        whole = min(v[8], v[6] + v[7]) + p * min(n, keep) + left + run * keep - v[22]
+        owning[c] = whole / keep
+        for r, want in ((27, p), (28, fuel), (29, p + run), (30, p * n - owed if owed else 0), (31, left), (32, whole), (33, owning[c])):
+            t.same(b.get(s, f"{c}{r}"), want, f"{s} {c}{r}", 0.05)
+        if v[13]:
+            t.same(b.get(s, f"{c}34"), owning[c] / v[13], f"{s} {c}34")
+    if owning:
+        t.true(b.get(s, "B24").startswith(b.get(s, f"{min(owning, key=owning.get)}4") + " costs the least"), "Compare cars names the wrong car")
+
+
+def check_college(b, t):
+    s, out, whole = "Colleges", "Side by side", {}
+    first, second, later, most, rate, fee, prate, pfee, year_cap, all_cap, without = (b.num(s, f"C{r}") for r in range(25, 36))
+    for c in "CDEF":
+        v = {r: b.num(s, f"{c}{r}") for r in range(6, 22)}
+        price, grants, years = sum(v[r] for r in range(6, 10)), v[11] + v[12], int(v[18])
+        if not price or not years:
+            continue
+        net_all = paid_all = stu_all = par_all = stu_owes = par_owes = biggest = 0
+        for y in range(1, years + 1):
+            net = max(0, price * (1 + v[19]) ** (y - 1) - grants * (1 if y == 1 else v[13]))
+            paid = min(net, v[15] + v[16])
+            short = net - paid
+            stu = min(short / (1 - fee), {1: first, 2: second}.get(y, later), max(0, most - stu_all))
+            par = max(0, short - stu * (1 - fee)) / (1 - pfee)
+            wait = years - y + 1.5  # from the start of that year to six months after the last one
+            net_all, paid_all, stu_all, par_all = net_all + net, paid_all + paid, stu_all + stu, par_all + par
+            stu_owes, par_owes, biggest = stu_owes + stu * (1 + rate * wait), par_owes + par * (1 + prate * wait), max(biggest, par)
+            if y == 1:
+                t.same(b.get(out, f"{c}8"), net, f"{out} {c} first year")
+        tier = lambda x: 0 if x < 0.005 else 10 if x < 25000 else 15 if x < 50000 else 20 if x < 100000 else 25
+        a, z = tier(stu_owes), tier(par_owes)
+        sp, pp = payment(stu_owes, rate, a * 12) if a else 0, payment(par_owes, prate, z * 12) if z else 0
+        whole[c] = paid_all + sp * a * 12 + pp * z * 12
+        for r, want in ((7, price), (9, net_all), (10, paid_all), (11, stu_all), (12, par_all), (13, stu_owes), (14, sp), (15, a),
+                        (16, par_owes), (17, pp), (18, z), (19, whole[c])):
+            t.same(b.get(out, f"{c}{r}"), want, f"{out} {c}{r}", 0.05)
+        if v[20]:
+            t.same(b.get(out, f"{c}20"), sp * 12 / v[20], f"{out} {c}20", 1e-6)
+            if without:
+                t.same(b.get(out, f"{c}21"), whole[c] / (v[20] - without) if v[20] > without else "No extra pay", f"{out} {c}21", 0.001)
+        t.same(b.get(out, f"{c}23"), "No" if biggest > year_cap + 0.005 or par_all > all_cap + 0.005 else "Yes", f"{out} {c} parent limits")
+    if whole:
+        t.true(b.get(out, "B4").startswith(b.get(s, f"{min(whole, key=whole.get)}4") + " costs the least"), "Side by side names the wrong college")
+
+
+def grow(have, add, yearly, months):
+    """Month by month, with new money at the end of each month."""
+    for _ in range(months):
+        have = have * (1 + yearly) ** (1 / 12) + add
+    return have
+
+
+def whole_months(start, end):
+    """Counts forward one month at a time, unlike the workbook's one-line formula."""
+    n = 0
+    while True:
+        y, m = divmod(start.month + n, 12)
+        first = dt.date(start.year + y, m + 1, 1)
+        last = (first + dt.timedelta(31)).replace(day=1) - dt.timedelta(1)
+        if first.replace(day=min(start.day, last.day)) > dt.date(end.year, end.month, end.day):
+            return n
+        n += 1
+
+
+def check_savings(b, t):
+    s = "Savings goal"
+    cost, have, rate, add = b.num(s, "F5"), b.num(s, "F6"), b.num(s, "F9"), b.num(s, "F10")
+    start, by = b.date(s, "F7"), b.date(s, "F8")
+    if cost and start and by:
+        n = whole_months(start, by)
+        t.same(b.get(s, "E15"), n, "Months to the goal", 0)
+        need = b.num("Engine", "B4")
+        if n and need:
+            t.same(grow(have, need, rate, n), cost, "Saving the amount shown should land on the goal", 0.05)
+        elif n:
+            t.true(grow(have, 0, rate, n) >= cost - 0.01, "Savings goal says nothing is needed, but it is short")
+        t.true(0 <= b.num(s, "H15") - need < 1.001, "Savings goal rounds the wrong way")
+        t.true(("already have enough" in b.get(s, "B12")) == (have >= cost), "Savings goal says it is funded when it is not")
+        months = int(b.num("Engine", "B5"))
+        if months > 0:
+            t.true(grow(have, add, rate, months) >= cost - 0.01 > grow(have, add, rate, months - 1) - 0.02, "Savings goal date is off")
+
+    s = "Savings account"
+    have, add, rate, other, years = (b.num(s, f"F{r}") for r in range(4, 9))
+    if (have or add) and years and abs(years * 12 - round(years * 12)) < 1e-9:
+        n = round(years * 12)
+        mine = grow(have, add, rate, n)
+        t.same(b.get(s, "H13"), mine, "Savings account balance", 0.05)
+        t.same(b.get(s, "E13"), mine - have - add * n, "Savings account interest", 0.05)
+        if other:
+            t.same(b.get(s, "K13"), grow(have, add, other, n), "The other bank", 0.05)
+
+    s = "529 plan"
+    age, start, years, have, add, rate, cost, up, share = (b.num(s, f"F{r}") for r in range(4, 13))
+    if start and years and cost:
+        n = int(max(0, start - age)) * 12
+        saved = grow(have, add, rate, n)
+        bills = [cost * (1 + up) ** (n / 12 + y) for y in range(int(years))]
+        t.same(b.get(s, "B17"), saved, "529 savings", 0.05)
+        t.same(b.get(s, "E17"), sum(bills), "Bill for every year of college", 0.05)
+        # Spend the covered share of each bill at the start of its year. The money should run out exactly.
+        left, covered = saved, b.num(s, "H17")
+        for i, bill in enumerate(bills):
+            left = (left if i == 0 else left * (1 + rate)) - bill * covered
+        t.same(left, 0, "529 money should run out on the last bill", 0.05)
+        need = b.num("Engine", "N6")
+        t.true(0 <= b.num(s, "K17") - need < 1.001, "529 monthly amount rounds the wrong way")
+        if n and need:
+            whole = sum(x / (1 + rate) ** i for i, x in enumerate(bills))
+            t.same(grow(have, need, rate, n), share * whole, "529 monthly amount should reach the share", 0.05)
+        if not n and share:
+            gap = share * sum(x / (1 + rate) ** i for i, x in enumerate(bills)) - have
+            t.same(need, max(0, gap), "529 gap when college starts now", 0.05)
+            t.true(b.get(s, "K16") == "Still needed now", "529 gap is labelled as a monthly amount")
+            t.true(("more now" in b.get(s, "B14")) == (gap > 0.005), "529 sentence hides the gap")
+
+    s = "Retirement"
+    age, stop, have, pay, share, each, cap, extra, ira, up, rate, prices, draw = (b.num(s, f"F{r}") for r in range(4, 17))
+    base, c50, c60, ira_max, ira50 = (b.num(s, f"F{r}") for r in range(46, 51))
+    if age and stop > age:
+        yours = theirs = own = 0
+        low = high = mid = have
+        for i in range(int(min(60, stop - age))):
+            a, wage, rise = age + i, pay * (1 + up) ** i, (1 + prices) ** i
+            more = c60 if a in (60, 61, 62, 63) else c50 if a >= 50 else 0
+            room = (base + more) * rise + max(0, min(extra, 15000 - extra * i))
+            you = min(wage * share, room)
+            boss = each * min(you, wage * cap)
+            roth = min(ira * (1 + up) ** i, (ira_max + (ira50 if a >= 50 else 0)) * rise)
+            yours, theirs, own = yours + you, theirs + boss, own + roth
+            low, mid, high = (x * (1 + rate + d) + you + boss + roth for x, d in ((low, -0.02), (mid, 0), (high, 0.02)))
+            if i == 0:
+                t.same(b.get(s, "H21"), max(0, each * cap * pay - boss), "Match missed")
+                t.same(b.get(s, "K21"), room, "Limit this year")
+        real = mid / (1 + prices) ** int(min(60, stop - age))
+        t.same(b.get(s, "B21"), real, "Retirement in today's dollars", 0.5)
+        t.same(b.get(s, "E21"), real * draw / 12, "Retirement a month", 0.05)
+        for ref, want in (("AJ12", mid), ("AK12", low), ("AL12", high)):
+            t.same(b.get("Engine", ref), want, f"Retirement chart {ref}", 0.5)
+        said = [float(x.replace(",", "")) for x in re.findall(r"\$([\d,]+)", b.get(s, "B22"))]
+        for got, want in zip(said, (mid, yours + own, theirs)):
+            t.same(got, want, "Retirement sentence", 1)
+
+    s = "Yearly bills"
+    start, now, later = b.date(s, "F4"), 0, 0
+    for r in range(7, 19):
+        amount, due_on = b.num(s, f"E{r}"), b.date(s, f"H{r}")
+        if start and amount and due_on:
+            months = max(1, whole_months(start, due_on))
+            each = max(0, amount - b.num(s, f"J{r}")) / months
+            t.same(b.get(s, f"L{r}"), each, f"Yearly bill row {r}")
+            now, later = now + each, later + amount * (b.num(s, f"G{r}") or 1) / 12
+    if later:
+        t.true(0 <= b.num(s, "B23") - now + 1e-6 < 1.001, "Yearly bills for now")
+        t.true(0 <= b.num(s, "E23") - later + 1e-6 < 1.001, "Yearly bills settle to")
+        said = [float(x.replace(",", "")) for x in re.findall(r"\$([\d,]+)", b.get(s, "B20"))]
+        for got, want in zip(said, (now, later)):
+            t.true(0 <= got - want + 1e-6 < 1.001, "Yearly bills sentence rounds the wrong way")
+
+
+CHECKS = {"My numbers": check_household, "Plan": check_budget, "Loan payoff": check_loans, "Rent that fits": check_rent_car,
+          "Colleges": check_college, "Retirement": check_savings}
+
+
 def check(path):
     b, t = Book(path), Tally()
     check_file(b, t)
-    {"My numbers": check_household, "Plan": check_budget, "Loan payoff": check_loans}[
-        next(x for x in ("My numbers", "Plan", "Loan payoff") if x in b.tabs)](b, t)
+    CHECKS[next(x for x in CHECKS if x in b.tabs)](b, t)
     return t
+
+
+PLANTED = 7  # five in the workbooks, two in the prompts (the number and the quote)
+PROMPTS = ROOT.parent / "AI_PROMPTS.md"
+ANSWER = re.compile(r"<!-- answer: (\S+\.xlsx) \| ([^|]+)!([A-Z]+\d+) \| (.+?) -->")
+
+
+def check_prompts(text, t):
+    """Every right answer quoted in AI_PROMPTS.md has to match the filled-in example it came from."""
+    books = {}
+    for part in text.split("\n## ")[1:]:
+        found = ANSWER.findall(part)
+        name = part.splitlines()[0]
+        if "Test it with" in part:
+            t.true(bool(found), f"{name}: the test has no answer to check")
+        for file, tab, ref, shown in found:
+            if file not in books:
+                books[file] = Book(PROMPTS.parent / file)
+            b = books[file]
+            t.true(shown in part.split("<!-- answer")[0], f"{name}: the prompt doesn't quote {shown}")
+            got, want = b.get(tab, ref), shown.replace("$", "").replace(",", "")
+            if want.endswith("%"):
+                t.same(got * 100, float(want[:-1]), f"{name}: {tab} {ref}", 0.51 if "." not in want else 0.051)
+            elif re.fullmatch(r"[\d.]+", want):
+                t.same(got, float(want), f"{name}: {tab} {ref}", 0.0051 if re.search(r"\.\d\d", want) else 0.051 if "." in want else 0.51)
+            else:
+                t.same(got, shown, f"{name}: {tab} {ref}")
 
 
 def selftest():
@@ -327,15 +590,22 @@ def selftest():
     book2 = Book(ROOT / "monthly-budget-example.xlsx")
     book2.cells["Report", "E9"] += 1
     check_budget(book2, t)
+    for name, tab, ref, run in (("renting-and-car-calculators", "Compare cars", "C33", check_rent_car),
+                                ("college-comparison", "Side by side", "D19", check_college),
+                                ("savings-and-retirement-calculators", "Retirement", "B21", check_savings)):
+        planted = Book(ROOT / f"{name}-example.xlsx")
+        planted.cells[tab, ref] += 1
+        run(planted, t)
+    check_prompts(PROMPTS.read_text(encoding="utf-8").replace("| $221 -->", "| $222 -->"), t)
     # The Education Department's own example: $30,000 is $341 a month over 10 years and $262 over 15
     # (fact sheet, June 9, 2026). It doesn't state the rate. One rate, 6.52%, has to fit both.
     known = Tally()
     known.same(payment(30000, 0.0652, 120), 341, "Published 10-year payment", 1)
     known.same(payment(30000, 0.0652, 180), 262, "Published 15-year payment", 1)
-    if len(t.problems) != 2 or known.problems:
+    if len(t.problems) != PLANTED or known.problems:
         print("SELFTEST FAILED: planted errors caught:", t.problems, "published example:", known.problems)
         return 1
-    print("Planted 2 wrong answers and both were caught. The published loan example matches.")
+    print(f"Planted {PLANTED} wrong answers and every one was caught. The published loan example matches.")
     return 0
 
 
@@ -348,6 +618,12 @@ def main(argv=()):
         for p in t.problems[:10]:
             print("     ", p)
         failed += bool(t.problems)
+    t = Tally()
+    check_prompts(PROMPTS.read_text(encoding="utf-8"), t)
+    print(f"{'FAIL' if t.problems else 'ok  '} {PROMPTS.name}: {t.count} checks")
+    for p in t.problems:
+        print("     ", p)
+    failed += bool(t.problems)
     if not files:
         print("No workbooks found in", ROOT)
     if "--selftest" in argv:

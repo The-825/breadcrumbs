@@ -254,11 +254,24 @@
       "templates/money-toolkit/workbooks/household-money-plan.xlsx",
       "templates/money-toolkit/workbooks/monthly-budget.xlsx",
       "templates/money-toolkit/workbooks/first-job-budget.xlsx",
-      "templates/money-toolkit/workbooks/my-first-budget.xlsx"
+      "templates/money-toolkit/workbooks/my-first-budget.xlsx",
+      "templates/money-toolkit/workbooks/renter-budget.xlsx"
     ],
     "I need to work out a loan, a debt, student loans, debt-to-income or a home purchase": [
       "templates/money-toolkit/README.md",
       "templates/money-toolkit/workbooks/loan-and-home-calculators.xlsx"
+    ],
+    "I am comparing places to rent, cars or colleges": [
+      "templates/money-toolkit/README.md",
+      "templates/money-toolkit/workbooks/renting-and-car-calculators.xlsx",
+      "templates/money-toolkit/workbooks/college-comparison.xlsx"
+    ],
+    "I am saving for a goal, a child's college or retirement": [
+      "templates/money-toolkit/README.md",
+      "templates/money-toolkit/workbooks/savings-and-retirement-calculators.xlsx"
+    ],
+    "I want an AI assistant to build a money spreadsheet, and a way to tell if it is right": [
+      "templates/money-toolkit/AI_PROMPTS.md"
     ]
   },
   "artifacts": [
@@ -769,7 +782,7 @@
     {
       "path": "templates/money-toolkit/build/build_all.py",
       "kind": "tool",
-      "what": "Builds the ten workbooks from the scripts beside it, stores their calculated values and checks them.",
+      "what": "Builds every workbook, blank and example, from the scripts beside it, stores their calculated values and checks them.",
       "assumes": "Maintainer use only: needs openpyxl and LibreOffice, the one exception to the stdlib-only rule. Using the workbooks needs neither.",
       "selftest": null
     },
@@ -778,6 +791,69 @@
       "kind": "tool",
       "what": "Fills blank workbooks with random and awkward inputs, recalculates them and checks every answer.",
       "assumes": "Same two build dependencies as build_all.py. Not run in CI.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/AI_PROMPTS.md",
+      "kind": "template",
+      "what": "Copy-and-paste prompts that have an AI assistant build each calculator, with test numbers and the right answers.",
+      "assumes": "An AI assistant that can make a spreadsheet or give formulas. The checker compares the marked answers with the example workbooks; the prompts have not been run through every assistant.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/renter-budget.xlsx",
+      "kind": "template",
+      "what": "The monthly budget for a renter, with rent, utilities, renters insurance and saving for the next move on their own lines.",
+      "assumes": "Google Sheets, Excel or LibreOffice. No macros or outside links. Planning arithmetic, not advice.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/renter-budget-example.xlsx",
+      "kind": "example",
+      "what": "renter-budget filled in with made-up numbers.",
+      "assumes": "Synthetic data only.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/renting-and-car-calculators.xlsx",
+      "kind": "template",
+      "what": "Rent that fits, up to four places compared, rent or buy, and up to three cars compared by the cost to own.",
+      "assumes": "Google Sheets, Excel or LibreOffice. No macros or outside links. Planning arithmetic, not advice.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/renting-and-car-calculators-example.xlsx",
+      "kind": "example",
+      "what": "renting-and-car-calculators filled in with made-up numbers.",
+      "assumes": "Synthetic data only.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/college-comparison.xlsx",
+      "kind": "template",
+      "what": "Up to four colleges over every year, with student and parent borrowing kept apart, next to likely pay.",
+      "assumes": "Google Sheets, Excel or LibreOffice. No macros or outside links. Planning arithmetic, not advice.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/college-comparison-example.xlsx",
+      "kind": "example",
+      "what": "college-comparison filled in with made-up numbers.",
+      "assumes": "Synthetic data only.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/savings-and-retirement-calculators.xlsx",
+      "kind": "template",
+      "what": "Savings goal, savings account, 529 plan, retirement account and once-a-year bills, with a one-page report.",
+      "assumes": "Google Sheets, Excel or LibreOffice. No macros or outside links. Planning arithmetic, not advice.",
+      "selftest": null
+    },
+    {
+      "path": "templates/money-toolkit/workbooks/savings-and-retirement-calculators-example.xlsx",
+      "kind": "example",
+      "what": "savings-and-retirement-calculators filled in with made-up numbers.",
+      "assumes": "Synthetic data only.",
       "selftest": null
     },
     {
