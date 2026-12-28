@@ -74,7 +74,7 @@ def build(sample, out):
     ok = "AND(N($F$5)>0,N($F$7)>0,N($F$8)>0)"
     late = "(Engine!$B$5-Engine!$B$1)"
     need = whole("Engine!$B$4")
-    banner(s, 12, f'=IF({ok},IF(Engine!$B$4<=0,"You already have enough put away.",IF(Engine!$B$1=0,"You need "&{dollars(need)}&" more right away.","Put away "&{dollars(need)}&" a month to have "&{dollars("$F$5")}&" by "&TEXT($F$8,"mmmm yyyy")&"."))'
+    banner(s, 12, f'=IF({ok},IF(Engine!$B$4<=0,IF($F$6>=$F$5,"You already have enough put away.","Interest alone should cover the last "&{dollars(whole("$F$5-$F$6"))}&" in time, if the rate holds."),IF(Engine!$B$1=0,"You need "&{dollars(need)}&" more right away.","Put away "&{dollars(need)}&" a month to have "&{dollars("$F$5")}&" by "&TEXT($F$8,"mmmm yyyy")&"."))'
            f'&IF(OR(Engine!$B$5<=0,Engine!$B$1=0),""," At "&{dollars("$F$10")}&" a month you get there in "&{span("Engine!$B$5")}&IF({late}>0,", "&{span(late)}&" late.",", in time.")),"Fill in the yellow boxes to see what it takes.")', 13)
     tiles(s, 14, [("Still to save", f'=IF({ok},MAX(0,$F$5-$F$6),"")', MONEY), ("Months to go", f'=IF({ok},Engine!$B$1,"")', "0"),
                   ("Needed a month", f'=IF({ok},{need},"")', MONEY),

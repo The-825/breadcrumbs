@@ -123,10 +123,13 @@ def college(wb, rnd, case):
 
 
 def savings(wb, rnd, case):
+    """The last case has a goal that interest alone reaches."""
     rate = lambda hi: rnd.choice([0, round(rnd.uniform(0.001, hi), 4), round(rnd.uniform(0.001, hi), 4)])
     start = rnd.choice([D(2027, 1, 31), D(2027, rnd.randint(1, 12), rnd.randint(1, 28))])
     put(wb, "Savings goal", "F", 5, [rnd.randint(200, 60000), rnd.choice([0, 500, 70000]), start, start + dt.timedelta(rnd.choice([1, 29, 200, 900, 5000])),
                                      rate(0.07), rnd.choice([None, 40, 900])])
+    if case == 17:
+        put(wb, "Savings goal", "F", 5, [1100, 1000, D(2027, 1, 31), D(2029, 1, 31), 0.1, None])
     put(wb, "Savings account", "F", 4, [rnd.randint(0, 50000), rnd.randint(1, 900), rate(0.06), rnd.choice([None, 0.05]), rnd.choice([0.5, 1, 7, 30])])
     put(wb, "529 plan", "F", 4, [rnd.choice([0, 0, 9, 17, 18, 20]), 18, rnd.randint(1, 6), rnd.randint(0, 40000), rnd.choice([0, 100, 1500]), rate(0.1),
                                  rnd.randint(3000, 95000), rate(0.07), rnd.choice([None, 0.3, 1])])

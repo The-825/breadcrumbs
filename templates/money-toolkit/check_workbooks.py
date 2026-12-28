@@ -460,6 +460,7 @@ def check_savings(b, t):
         elif n:
             t.true(grow(have, 0, rate, n) >= cost - 0.01, "Savings goal says nothing is needed, but it is short")
         t.true(0 <= b.num(s, "H15") - need < 1.001, "Savings goal rounds the wrong way")
+        t.true(("already have enough" in b.get(s, "B12")) == (have >= cost), "Savings goal says it is funded when it is not")
         months = int(b.num("Engine", "B5"))
         if months > 0:
             t.true(grow(have, add, rate, months) >= cost - 0.01 > grow(have, add, rate, months - 1) - 0.02, "Savings goal date is off")
