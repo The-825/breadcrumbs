@@ -256,7 +256,8 @@ class TrialTests(unittest.TestCase):
                      '+  "amount":900,', "+Ask for a refund within 14 days", "+Your plan renews each month", "+To cancel, email us",
                      "+Cancel anytime", "+    standardMonthly: 59,", "+Automatic renewal: every 12 months",
                      "+Your subscription will renew annually", "+Stripe charges the selected annual subscription",
-                     "+It runs until it is canceled", "+Billed every quarter"):
+                     "+It runs until it is canceled", "+Billed every quarter", "+Cancellation requires 30 days notice",
+                     "+Start a 14-day free trial", "+Save 20% off this week"):
             with self.subTest(line):
                 self.assertFalse(passes(line))
                 self.assertTrue(passes(line, name="docs/a.md"))

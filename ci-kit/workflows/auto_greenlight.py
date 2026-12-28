@@ -84,7 +84,7 @@ PERIOD = r"(?:month|annual|year|quarter|week)(?:ly)?"
 PROMISE = re.compile(
     r"(?:\$|&#0*36;|&dollar;)(?:\s|<[^>]*>)*\d"
     rf"|(?:price|amount|usd|{PERIOD})(?:_?(?:cents|minor|amount|price|usd))?[\"']?\s*[:=]\s*[\"']?\d"
-    r"|refund|money[- ]back|\brenew(?:s|als?)?\b"
+    r"|refund|money[- ]back|\brenew(?:s|als?|ed|ing)?\b|cancell?ation|\bnotice period\b|\bfree trial\b|\bdiscount|\d ?% off\b"
     rf"|\b(?:{PERIOD}|recurring)\s+(?:\w+\s+)?(?:subscription|plan|billing|charge|payment)s?\b"
     rf"|\b(?:billed|charged)\s+(?:\w+\s+)?(?:{PERIOD}|each|every|per)\b"
     r"|\bto cancel\b|\bcancel (?:any ?time|your|my)\b|\buntil (?:\w+ ){0,3}cancel",
