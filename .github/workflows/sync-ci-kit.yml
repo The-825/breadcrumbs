@@ -194,7 +194,7 @@ jobs:
               ],
           )
 
-          # These lines are the repo's own policy, so a sync keeps them as they are.
+          # These lines are the repo's own policy, so a sync keeps them, at the new file's indent.
           auto_dst = dst_dir / "auto-greenlight.yml"
           current = auto_dst.read_text() if auto_dst.exists() else ""
           own_lines = []
@@ -204,7 +204,7 @@ jobs:
                   # Only one line is carried over, so a longer value would come out empty and turn the hold off.
                   if re.match(rf"\n(?:[ \t]*\n)*{line[1]} +[^\s#]", current[line.end():]):
                       raise SystemExit(f"auto-greenlight.yml: put {key} on one line, so a sync can keep it")
-                  own_lines.append((rf"^ +{key}:.*$", lambda m, kept=line[0]: kept))
+                  own_lines.append((rf"^( +){key}:.*$", lambda m, kept=line[0].lstrip(): m[1] + kept))
 
           changed_auto = render(
               "auto-greenlight.yml",

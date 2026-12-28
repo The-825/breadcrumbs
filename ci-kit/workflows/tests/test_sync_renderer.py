@@ -71,6 +71,8 @@ class SyncRendererTests(unittest.TestCase):
             self.assertEqual(text.splitlines().count(line), 1)
         self.assertEqual((text.count("OWNER_ONLY:"), text.count("TRIAL_UNTIL:")), (1, 1))
         self.assertIn('CUSTOMER_TEXT: ""', text)
+        wider = self.render(own=own.replace(" " * 10, " " * 20))[1]["auto-greenlight.yml"]
+        self.assertEqual(wider, text)
 
     def test_a_policy_value_over_several_lines_stops_the_sync(self):
         for value in (">-\n            terms.html,\n            js/*\n", "\n\n            js/*\n", '"terms.html,\n            js/*"\n'):
