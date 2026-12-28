@@ -24,6 +24,12 @@ def note(s, a, b, text):
     put(s, a, text, f(11, c=MID), al=Alignment(wrap_text=True, vertical="top"))
 
 
+def whole_months(start, end):
+    """Months that finish on or before the end date, so January 31 to February 1 is none."""
+    raw = f"((YEAR({end})-YEAR({start}))*12+MONTH({end})-MONTH({start}))"
+    return f"({raw}-IF(EDATE({start},{raw})>{end},1,0))"
+
+
 def build(sample, out):
     wb = new_book()
     X = lambda v: v if sample else None
@@ -60,7 +66,7 @@ def build(sample, out):
     ], vc="F")
     e["A1"], e["A2"], e["A3"], e["A4"], e["A5"] = "Months", "Monthly rate", "Grown", "Needed", "Months at yours"
     q = lambda n: f"'Savings goal'!$F${n}"
-    e["B1"] = f"=IF(AND(N({q(7)})>0,N({q(8)})>0),MAX(0,(YEAR({q(8)})-YEAR({q(7)}))*12+MONTH({q(8)})-MONTH({q(7)})),0)"
+    e["B1"] = f"=IF(AND(N({q(7)})>0,N({q(8)})>0),MAX(0,{whole_months(q(7), q(8))}),0)"
     e["B2"] = f"=(1+{q(9)})^(1/12)-1"
     e["B3"] = f"={q(6)}*(1+B2)^B1"
     e["B4"] = f"=IF(B1=0,MAX(0,{q(5)}-{q(6)}),MAX(0,({q(5)}-B3)/IF(B2=0,B1,((1+B2)^B1-1)/B2)))"
@@ -136,7 +142,7 @@ def build(sample, out):
         ("What a dollar a month becomes", "=IF(N2=0,N1*12,((1+N2)^(N1*12)-1)/N2)"),
         ("Savings when college starts", f"={q(7)}*(1+N2)^(N1*12)+{q(8)}*N3"),
         ("Needed that day for every year", "=SUM(Q2:Q7)"),
-        ("A month to reach the share", f"=IF(N3=0,0,MAX(0,{q(12)}*N5-{q(7)}*(1+N2)^(N1*12))/N3)"),
+        ("A month to reach the share", f"=MAX(0,{q(12)}*N5-{q(7)}*(1+N2)^(N1*12))/IF(N3=0,1,N3)"),
         ("Total bill", "=SUM(P2:P7)"),
     ]):
         e[f"M{1 + i}"], e[f"N{1 + i}"] = n, v
@@ -146,10 +152,10 @@ def build(sample, out):
         e[f"Q{2 + y}"] = f"=P{2 + y}/(1+{q(9)})^{y}"
     ok, share_need = "AND(N($F$5)>0,N($F$6)>0,N($F$10)>0)", whole("Engine!$N$6")
     banner(s, 14, f'=IF({ok},"The savings could reach "&{dollars("Engine!$N$4")}&" when college starts. That covers about "&TEXT(Engine!$N$4/Engine!$N$5,"0%")&" of the cost."'
-           f'&IF(OR(N($F$12)=0,Engine!$N$3=0),"",IF(Engine!$N$4>=$F$12*Engine!$N$5-0.005," You are on track for the share you picked."," To cover "&TEXT($F$12,"0%")&", put in about "&{dollars(whole("Engine!$N$6"))}&" a month.")),"Fill in the yellow boxes to see how far it goes.")', 13, 54)
+           f'&IF(N($F$12)=0,"",IF(Engine!$N$4>=$F$12*Engine!$N$5-0.005," You are on track for the share you picked."," To cover "&TEXT($F$12,"0%")&IF(Engine!$N$3=0,", you need about "&{dollars(share_need)}&" more now.",", put in about "&{dollars(share_need)}&" a month."))),"Fill in the yellow boxes to see how far it goes.")', 13, 54)
     tiles(s, 16, [("Saved by then", f'=IF({ok},Engine!$N$4,"")', MONEY), ("Bill for every year", f'=IF({ok},Engine!$N$7,"")', MONEY),
                   ("Share covered", f'=IF({ok},Engine!$N$4/Engine!$N$5,"")', "0%"),
-                  ("A month for your share", f'=IF({ok},{share_need},"")', MONEY)])
+                  ('=IF(AND(N($F$5)>0,Engine!$N$3=0),"Still needed now","A month for your share")', f'=IF({ok},{share_need},"")', MONEY)])
     sec(s, "B19", "What you put in, and what it could become")
     e["S1"], e["T1"], e["U1"] = "Age", "Savings with growth", "What you put in"
     for i in range(11):
@@ -270,7 +276,7 @@ def build(sample, out):
     for i in range(NB):
         r = 7 + i
         v = BILLS[i] if sample and i < len(BILLS) else (None,) * 5
-        months = f"MAX(1,(YEAR(H{r})-YEAR($F$4))*12+MONTH(H{r})-MONTH($F$4))"
+        months = f"MAX(1,{whole_months('$F$4', f'H{r}')})"
         out_f = f'=IF(AND(N(E{r})>0,N(H{r})>0,N($F$4)>0),MAX(0,E{r}-J{r})/{months},"")'
         for (a, b, _), x, nf in zip(hd, (*v, out_f), (None, MONEY, "0", DATE, MONEY, CENTS)):
             if a != b:

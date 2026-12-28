@@ -453,7 +453,8 @@ college savings plan for one child.
 - Work out the bill for each year of college at that year's price. Bills are due at the
   start of each year, and the savings keep growing until each one is due.
 - Share covered is the savings divided by what those bills are worth on the day college
-  starts. Show the monthly amount that reaches my share.
+  starts. Show the monthly amount that reaches my share. If college starts now, show the
+  amount still needed instead.
 - Say that growth is a guess. Tell me to check whether my state gives a tax break, and
   link irs.gov for the 529 rules.
 

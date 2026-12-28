@@ -435,12 +435,24 @@ def grow(have, add, yearly, months):
     return have
 
 
+def whole_months(start, end):
+    """Counts forward one month at a time, unlike the workbook's one-line formula."""
+    n = 0
+    while True:
+        y, m = divmod(start.month + n, 12)
+        first = dt.date(start.year + y, m + 1, 1)
+        last = (first + dt.timedelta(31)).replace(day=1) - dt.timedelta(1)
+        if first.replace(day=min(start.day, last.day)) > dt.date(end.year, end.month, end.day):
+            return n
+        n += 1
+
+
 def check_savings(b, t):
     s = "Savings goal"
     cost, have, rate, add = b.num(s, "F5"), b.num(s, "F6"), b.num(s, "F9"), b.num(s, "F10")
     start, by = b.date(s, "F7"), b.date(s, "F8")
     if cost and start and by:
-        n = max(0, (by.year - start.year) * 12 + by.month - start.month)
+        n = whole_months(start, by)
         t.same(b.get(s, "E15"), n, "Months to the goal", 0)
         need = b.num("Engine", "B4")
         if n and need:
@@ -480,6 +492,11 @@ def check_savings(b, t):
         if n and need:
             whole = sum(x / (1 + rate) ** i for i, x in enumerate(bills))
             t.same(grow(have, need, rate, n), share * whole, "529 monthly amount should reach the share", 0.05)
+        if not n and share:
+            gap = share * sum(x / (1 + rate) ** i for i, x in enumerate(bills)) - have
+            t.same(need, max(0, gap), "529 gap when college starts now", 0.05)
+            t.true(b.get(s, "K16") == "Still needed now", "529 gap is labelled as a monthly amount")
+            t.true(("more now" in b.get(s, "B14")) == (gap > 0.005), "529 sentence hides the gap")
 
     s = "Retirement"
     age, stop, have, pay, share, each, cap, extra, ira, up, rate, prices, draw = (b.num(s, f"F{r}") for r in range(4, 17))
@@ -513,7 +530,7 @@ def check_savings(b, t):
     for r in range(7, 19):
         amount, due_on = b.num(s, f"E{r}"), b.date(s, f"H{r}")
         if start and amount and due_on:
-            months = max(1, (due_on.year - start.year) * 12 + due_on.month - start.month)
+            months = max(1, whole_months(start, due_on))
             each = max(0, amount - b.num(s, f"J{r}")) / months
             t.same(b.get(s, f"L{r}"), each, f"Yearly bill row {r}")
             now, later = now + each, later + amount * (b.num(s, f"G{r}") or 1) / 12
