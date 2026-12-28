@@ -133,7 +133,7 @@ With this skill, release notes drafted from a list of merged changes name what a
 
 ## What happens next
 
-Task 5 suggests the skill's "group small fixes" step drops items. Fix that step, then rerun all five with two runs per arm before deciding whether to keep the skill.
+Task 5 suggests the skill's "group small fixes" step drops items. Fix that step, then run a new trial on five tasks the skill has not seen, with two runs per arm, before deciding whether to keep it. Task 5 helped shape the fix, so rerun it as a regression check and report it on its own line, outside the new count.
 ```
 
 ## Reading a result
