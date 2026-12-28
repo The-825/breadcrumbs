@@ -147,10 +147,8 @@ def promise_reason(files: list[dict], customer_text: tuple[str, ...]) -> str | N
             continue
         patch = f.get("patch")
         if patch is None:
-            # GitHub leaves the diff out when a file is binary or too large. No changed lines means nothing to read.
-            if f.get("changes"):
-                return f"customer file too large to check: {name}"
-            continue
+            # GitHub leaves the diff out for a binary or large file, and past its size limit also reports 0 changes.
+            return f"customer file with no diff to check: {name}"
         if any(line[:1] in "+-" and PROMISE.search(line) for line in patch.splitlines()):
             return f"customer price or terms: {name}"
     return None

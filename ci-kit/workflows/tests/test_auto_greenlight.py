@@ -274,7 +274,7 @@ class TrialTests(unittest.TestCase):
     def test_a_customer_file_with_no_diff_to_read_waits(self):
         page = {"filename": "index.html", "status": "modified"}
         self.assertFalse(self.evaluate(files=[{**page, "changes": 900}], customer_text="*.html"))
-        self.assertTrue(self.evaluate(files=[{**page, "changes": 0}], customer_text="*.html"))
+        self.assertFalse(self.evaluate(files=[{**page, "changes": 0}], customer_text="*.html"))
 
     def test_one_unreadable_pr_does_not_stop_the_sweep(self):
         judged = []
