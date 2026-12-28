@@ -138,6 +138,7 @@ are separate evidence classes.
   PII screen, batch cadence).
 - [templates/PRODUCT_TEMPLATE.md](templates/PRODUCT_TEMPLATE.md), [templates/SECURITY_PRINCIPLES_TEMPLATE.md](templates/SECURITY_PRINCIPLES_TEMPLATE.md): what to favor, what to protect.
 - [templates/SYSTEM_RUBRIC_TEMPLATE.md](templates/SYSTEM_RUBRIC_TEMPLATE.md): score your own agent setup; unanswered criticism caps the score.
+- [templates/SKILL_TRIAL_TEMPLATE.md](templates/SKILL_TRIAL_TEMPLATE.md): test a skill against no skill with a blind judge; template only.
 - [templates/STOP_SWITCH_TEMPLATE.md](templates/STOP_SWITCH_TEMPLATE.md): one place every agent reads before acting; pattern only.
 - [ci-kit/workflows/secret-scan.yml](ci-kit/workflows/secret-scan.yml), [ci-kit/guards/guard_no_silent_catch.py](ci-kit/guards/guard_no_silent_catch.py): leaked keys and swallowed errors fail the check.
 - [templates/README.md](templates/README.md): the single-file templates (ADR,
