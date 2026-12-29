@@ -376,7 +376,7 @@
     {
       "path": "ci-kit/guards",
       "kind": "guard-suite",
-      "what": "Lint guards (PII in fixtures, provenance narration, magic limits, raw view DDL, inline style/script, env vars outside config, unsourced authority citations, silent catches, boot-set line budgets, invalid UTF-8) each shipped with fixtures proving it bites.",
+      "what": "Lint guards (PII in fixtures, provenance narration, magic limits, raw view DDL, inline style/script, env vars outside config, unsourced authority citations, silent catches, boot-set line budgets, invalid UTF-8, new em-dashes) each shipped with fixtures proving it bites.",
       "assumes": "Python repo conventions vary per guard; each guard's docstring states its own.",
       "selftest": "python3 -m unittest discover -s ci-kit/guards/tests"
     },

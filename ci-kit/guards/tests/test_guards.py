@@ -27,6 +27,7 @@ CASES = {
     "guard_no_raw_create_view.py": ("bad_create_view.sql", "good_select.sql"),
     "guard_no_pii_in_fixtures.py": ("bad_pii_fixture.json", "good_pii_fixture.json"),
     "guard_no_silent_catch.py": ("bad_silent_catch.py", "good_silent_catch.py"),
+    "guard_no_new_em_dash.py": ("bad_em_dash.md", "good_em_dash.md"),
     "guard_valid_utf8.py": ("bad_encoding.md", "good_encoding.md"),
 }
 
@@ -125,6 +126,57 @@ class TestGuardsBite(unittest.TestCase):
                                  capture_output=True, text=True)
             self.assertEqual(res.returncode, 1, "run from a subfolder, the rest of the repo was skipped")
             self.assertEqual(since("no-such-ref").returncode, 2, "an unreadable change must not pass")
+
+    def test_em_dash_guard_since_checks_only_added_lines(self):
+        guard = os.path.join(_GUARDS_DIR, "guard_no_new_em_dash.py")
+        dash = chr(0x2014)
+        old = f"old {dash} text\nplain\n"
+        with tempfile.TemporaryDirectory() as repo:
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                               cwd=repo, check=True, capture_output=True)
+
+            def write(text, name="page.md"):
+                with open(os.path.join(repo, name), "w", encoding="utf-8", newline="") as handle:
+                    handle.write(text)
+
+            def since(ref="start", cwd=repo):
+                return subprocess.run([sys.executable, guard, "--since", ref], cwd=cwd, capture_output=True, text=True)
+
+            git("init", "-q")
+            write(old)
+            git("add", ".")
+            git("commit", "-q", "-m", "start")
+            git("tag", "start")
+
+            write(old + "a new line\n")
+            self.assertEqual(since().returncode, 0, "old text blocked an unrelated edit")
+            os.mkdir(os.path.join(repo, "sub"))
+            git("mv", "page.md", "sub/moved.md")
+            self.assertEqual(since().returncode, 0, "renaming a file blamed its old text on the rename")
+            git("reset", "-q", "--hard")
+
+            for mark in (dash, "&" + "mdash;", "&#" + "8212;", "&#x" + "2014;"):
+                write(old + f"new {mark} text\n")
+                res = since()
+                self.assertEqual(res.returncode, 1, f"{mark!a} was not caught")
+                self.assertIn("page.md:3:", res.stdout)
+                self.assertNotIn("page.md:1:", res.stdout)
+
+            write(old + f"++ b/other.md\nform\x0cfeed\nnew {dash} text\n")
+            self.assertIn("page.md:5:", since().stdout, "text that looks like a diff header moved the line number")
+            write(old + f"new {dash} text em-dash-ok:\n")
+            self.assertEqual(since().returncode, 1, "a marker with no reason was accepted")
+
+            write(old)
+            os.makedirs(os.path.join(repo, "sub"), exist_ok=True)
+            write(f"new {dash} text\n", "sub/a file.md")
+            git("add", ".")
+            res = since(cwd=os.path.join(repo, "sub"))
+            self.assertIn("sub/a file.md:1:", res.stdout, "run from a subfolder, a new file was missed")
+            self.assertEqual(since("no-such-ref").returncode, 2, "an unreadable change must not pass")
+            self.assertEqual(subprocess.run([sys.executable, guard], cwd=repo, capture_output=True).returncode, 2,
+                             "with nothing to check, the guard must not report clean")
 
 
 if __name__ == "__main__":

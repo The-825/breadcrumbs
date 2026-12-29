@@ -25,8 +25,8 @@ GUARDS=(
   guard_valid_utf8.py
 )
 
-# Deliberate exceptions: two guards on the shelf do not scan files, so they are
-# not in the array above.
+# Deliberate exceptions: three guards on the shelf do not scan the tree, so they
+# are not in the array above.
 #
 # guard_authority_citations.py reads the PR body from the GitHub event payload
 # (GITHUB_EVENT_PATH) and fails closed when the authority ledger file is
@@ -43,7 +43,10 @@ GUARDS=(
 # configured for. Its --since mode checks every Python file but only the catches
 # a change touched; run that as its own pull request step.
 #
-# All three have self-tests running with the rest in ci-kit/guards/tests/.
+# guard_no_new_em_dash.py reads only the lines a change adds, so it needs a branch
+# to compare with. Run its --since mode as its own pull request step.
+#
+# All four have self-tests running with the rest in ci-kit/guards/tests/.
 
 status=0
 for g in "${GUARDS[@]}"; do
