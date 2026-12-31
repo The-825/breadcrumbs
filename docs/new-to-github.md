@@ -54,6 +54,7 @@ make stay on your computer.
 | To find a worksheet by the problem you have | [The Worksheets page](https://the-825.github.io/breadcrumbs/worksheets.html) |
 | A free workbook for a budget, rent, a car, college, a loan, savings or a home | [Money workbooks](https://the-825.github.io/breadcrumbs/money.html) |
 | One shared home for your notes that any AI assistant can read | [Drive at the center](drive-at-the-center.md) |
+| A picture of how AI tools, shared notes, checks and your approval fit together | [Map your AI system](https://the-825.github.io/breadcrumbs/map.html) |
 | A plain first step for improving one piece of your own work | [Improve My Workflow](practice/README.md) |
 | To build a first handoff note in the browser, with no files to copy | [The start page](https://the-825.github.io/breadcrumbs/start.html) |
 

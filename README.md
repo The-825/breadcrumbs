@@ -54,6 +54,7 @@ flowchart LR
 
 | Start here | What you get |
 |---|---|
+| [Map your AI system](https://the-825.github.io/breadcrumbs/map.html) | One request drawn from your ask to the finished result, with a list and a prompt for mapping your own setup |
 | [Drive at the center](docs/drive-at-the-center.md) | The six paths agents take to find, record and hand over work, and how each product connects |
 | [Drive Atlas starter](templates/drive-atlas/README.md) | A Home page, [maps from the whole world down to one project](templates/drive-atlas/MAP_TEMPLATES.md), shared notes, a facts record and an agent log to copy, plus a checker that finds stale entries and tells an agent where to look |
 | [The working models](docs/working-models.md) | Twelve rules for what agents do inside it: decision, judgment, risk, trust, learning and more, each with an everyday example |
