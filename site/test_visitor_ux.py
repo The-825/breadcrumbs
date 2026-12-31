@@ -16,7 +16,7 @@ SITE = Path(__file__).resolve().parent
 NAV = ["Home", "Start here", "Worksheets", "Workflows", "Prompts", "Book and essays", "StaleToast", "The 825"]
 CURRENT = {"index.html": "Home", "start.html": "Start here", "worksheets.html": "Worksheets",
            "workflows.html": "Workflows", "prompts.html": "Prompts", "papers.html": "Book and essays"}
-PRIMARY = ("index.html", "start.html", "worksheets.html", "papers.html", "workflows.html", "prompts.html", "money.html")
+PRIMARY = ("index.html", "start.html", "worksheets.html", "papers.html", "workflows.html", "prompts.html", "money.html", "map.html")
 BOOK = "https://the825.co/archivist-to-architect/"
 HARNESS = r'''
 const fs = require("fs"), vm = require("vm"), path = require("path");

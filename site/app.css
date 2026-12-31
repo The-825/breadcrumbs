@@ -243,3 +243,22 @@ footer li a { display: inline-flex; align-items: center; min-height: 44px; }
   .actions .button { width: 100%; }
   .section { padding-top: 2.8rem; }
 }
+/* The system map on map.html */
+figure.sysmap { max-width: none; margin: 1.8rem 0 0; }
+.sysmap svg { display: block; width: 100%; height: auto; }
+.sysmap text { text-anchor: middle; font-family: Arial, Helvetica, sans-serif; fill: var(--ink); }
+.sysmap .m-t { font-size: 17px; font-weight: 700; }
+.sysmap .m-s { font-size: 14.5px; }
+.sysmap .m-n { font-size: 14.5px; fill: var(--muted); }
+.sysmap .m-g { fill: var(--gold-deep); }
+.sysmap rect { fill: var(--surface); stroke: var(--jade); stroke-width: 1.5; }
+.sysmap .m-band { fill: #fbf0d8; stroke: var(--gold); }
+.sysmap .m-mem { stroke: #e6d4a8; }
+.sysmap .m-op { fill: #e6eeee; stroke: #7f9488; }
+.sysmap .m-you rect { fill: var(--forest); stroke: var(--forest); }
+.sysmap .m-you text { fill: #fff; }
+.sysmap .m-l { fill: none; stroke: var(--jade); stroke-width: 2; }
+.sysmap .m-l.g { stroke: var(--gold-deep); }
+.sysmap .m-tall { display: none; max-width: 430px; margin: auto; }
+.sysmap-steps li { margin: 0 0 .7rem; }
+@media (max-width: 820px) { .sysmap .m-wide { display: none; } .sysmap .m-tall { display: block; } }
