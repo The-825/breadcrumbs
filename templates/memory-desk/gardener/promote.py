@@ -13,9 +13,9 @@ What it does NOT do, on purpose, matching GARDENER.md's own boundaries:
   - Trim the kernel (step 5): requires judgment about what still answers a
     question versus what's now redundant with a row. Not attempted.
   - Semantic dedupe: two rows that say the same thing in different words.
-    This script only merges an EXACT key collision (case-insensitive, same
-    normalization `mem check` uses); anything with high word-overlap but a
-    different key is flagged for a human to look at, never auto-merged.
+    This script only merges an EXACT key match (case and spacing aside);
+    anything with high word-overlap but a different key is flagged for a
+    human to look at, never auto-merged.
 
 What it DOES do, mechanically, safely:
   - Reads journal.jsonl entries newer than the last "gardened through" marker.
@@ -26,6 +26,11 @@ What it DOES do, mechanically, safely:
   - Exact-key collision with an existing row: updates that row's answer,
     source, and checked date in place, matching step 2's literal-duplicate
     case. No collision: appends a new row.
+  - A key that `mem` cannot tell from another row's key or alias ("C++" and
+    "C#", or an alias reused as a key) changes no row. It becomes a proposal,
+    because `mem check` refuses two such rows and a guess would lose one.
+  - Stops before writing anything when index.tsv has a row it cannot read.
+    Rewriting the file without that row would delete the fact.
   - Reads tombstones.tsv before proposing rows and refuses any candidate whose
     normalized key and answer match a rejected value. Negative memory is a
     write guard, not a defect discovered after the write.
@@ -66,6 +71,17 @@ STOPWORDS = {
 
 def norm(s):
     return re.sub(r"\s+", " ", s.strip().lower())
+
+
+def desk_norm(s):
+    """How `mem` compares text: ASCII letters and digits only. Text with none
+    would compare equal to all other such text, so it keeps its own form."""
+    return " ".join(re.findall(r"[a-z0-9]+", s.lower())) or norm(s)
+
+
+def one_field(s):
+    """A tab or line break inside a value would split its index row."""
+    return re.sub(r"\s+", " ", str(s)).strip()
 
 
 def slugify(text, max_words=6):
@@ -121,6 +137,16 @@ def load_index(index_path):
     return header, rows
 
 
+def malformed_rows(index_path):
+    """Line numbers load_index() has to skip, in the order they appear."""
+    if not index_path.exists():
+        return []
+    return [n for n, line in
+            enumerate(index_path.read_text(encoding="utf-8").splitlines(), 1)
+            if line.strip() and not line.lstrip().startswith("#")
+            and len(line.split("\t")) != 5]
+
+
 def load_tombstones(tombstones_path):
     """Return normalized (key, rejected value) pairs from tombstones.tsv."""
     rejected = set()
@@ -133,7 +159,7 @@ def load_tombstones(tombstones_path):
         if len(parts) != 4:
             continue
         key, value, _, _ = (part.strip() for part in parts)
-        rejected.add((norm(key), norm(value)))
+        rejected.add((desk_norm(key), desk_norm(value)))
     return rejected
 
 
@@ -193,6 +219,11 @@ def promote(entries, rows, today, tombstones=None):
     """Mutates rows in place for exact-key updates; returns (new_rows,
     unkeyed_flags, duplicate_flags, skipped, rejected_flags)."""
     by_key = {norm(r["key"]): r for r in rows}
+    by_name = {desk_norm(r["key"]): r for r in rows}
+    for r in rows:
+        for alias in r["aliases"].split("|"):
+            if alias.strip():
+                by_name.setdefault(desk_norm(alias), r)
     tombstones = tombstones or set()
     new_rows, unkeyed_flags, duplicate_flags, skipped = [], [], [], []
     rejected_flags = []
@@ -205,25 +236,35 @@ def promote(entries, rows, today, tombstones=None):
         if etype not in TYPES_TO_PROMOTE:
             skipped.append(e)
             continue
-        text = str(e.get("text", "")).strip()
+        text = one_field(e.get("text", ""))
         if not text:
             continue
-        key = e.get("key")
+        # A leading '#' would turn the whole row into a comment.
+        key = one_field(e.get("key") or "").lstrip("# ")
         needs_key_review = not key
         if not key:
             key = slugify(text)
-        source = e.get("source") or "-"
+        source = one_field(e.get("source") or "") or "-"
 
-        if (norm(str(key)), norm(text)) in tombstones:
-            rejected_flags.append({"key": str(key), "answer": text,
+        existing = by_key.get(norm(key))
+        same_name = by_name.get(desk_norm(key))
+        names = {desk_norm(key)}
+        if same_name is not None:
+            names.add(desk_norm(same_name["key"]))
+        if any((name, desk_norm(text)) in tombstones for name in names):
+            rejected_flags.append({"key": key, "answer": text,
                                    "source": source})
             continue
 
-        existing = by_key.get(norm(key))
         if existing is not None:
             existing["answer"] = text
             existing["source"] = source
             existing["checked"] = today
+        elif same_name is not None:
+            duplicate_flags.append(consolidation_proposal(
+                key, text, source, same_name
+            ))
+            continue
         else:
             for r in rows:
                 if word_overlap(r["answer"], text) >= DUPLICATE_OVERLAP_THRESHOLD:
@@ -233,7 +274,7 @@ def promote(entries, rows, today, tombstones=None):
             row = {"key": key, "aliases": "", "answer": text,
                    "source": source, "checked": today}
             rows.append(row)
-            by_key[norm(key)] = row
+            by_key[norm(key)] = by_name[desk_norm(key)] = row
             new_rows.append(row)
         if needs_key_review:
             unkeyed_flags.append({"key": key, "text": text})
@@ -305,6 +346,12 @@ def main(argv):
         i += 1
 
     journal_path, index_path = desk / "journal.jsonl", desk / "index.tsv"
+    broken = malformed_rows(index_path)
+    if broken:
+        print("FAIL: nothing written. index.tsv has row(s) without five "
+              "tab-separated fields, and a rewrite would drop them: "
+              + ", ".join(f"line {n}" for n in broken))
+        return 1
     entries, _ = load_journal(journal_path)
     header, rows = load_index(index_path)
     rows_before = [dict(row) for row in rows]
@@ -329,7 +376,7 @@ def main(argv):
     if rejected:
         print(f"  REFUSED: {len(rejected)} tombstoned answer(s) were not promoted:")
         for item in rejected:
-            print(f"    '{item['key']}' remains rejected")
+            print(f"    '{item['key']}' remains rejected: {item['answer']}")
 
     if mode == "--dry-run":
         print("\n--dry-run: nothing written. Re-run with --apply to write index.tsv "
