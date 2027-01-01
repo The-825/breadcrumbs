@@ -19,6 +19,7 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parents[1]
 MEM = KIT / "mem"
+PROMOTE = KIT / "gardener" / "promote.py"
 
 
 def run(args, cwd, stdin=None):
@@ -356,6 +357,124 @@ class TestReservedWords(DeskFixture):
         r = run(["check"], self.dir)
         self.assertEqual(r.returncode, 2)
         self.assertIn("reserved subcommand word", r.stdout)
+
+
+class TestPromote(DeskFixture):
+    """The gardener's script, run against the same desk `mem` reads. The two
+    must agree on what one row is, or a pass writes rows `mem check` refuses."""
+
+    def promote(self, *args):
+        return subprocess.run(
+            [sys.executable, str(PROMOTE), "--desk", str(self.dir), *args],
+            capture_output=True, text=True,
+        )
+
+    def index(self):
+        return (self.dir / "index.tsv").read_text(encoding="utf-8")
+
+    def journal(self):
+        return (self.dir / "journal.jsonl").read_text(encoding="utf-8")
+
+    def add(self, text, key, source="README.md"):
+        r = run(["add", text, "--key", key, "--source", source], self.dir)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def assert_applied_clean(self):
+        r = self.promote("--apply")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(run(["check"], self.dir).returncode, 0)
+        return r
+
+    def test_selftest_passes(self):
+        r = subprocess.run(
+            [sys.executable, str(PROMOTE), "--selftest"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_dry_run_is_the_default_and_writes_nothing(self):
+        self.add("queues drain before a restart", "queue drain")
+        before = (self.index(), self.journal())
+        r = self.promote()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.index(), self.journal()), before)
+
+    def test_apply_makes_the_fact_findable_and_runs_once(self):
+        self.add("queues drain before a restart", "queue drain")
+        self.assert_applied_clean()
+        hit = run(["queue", "drain"], self.dir)
+        self.assertEqual(hit.returncode, 0)
+        self.assertIn("queues drain before a restart", hit.stdout)
+        before = self.index()
+        self.assertIn("0 journal entries", self.promote("--apply").stdout)
+        self.assertEqual(self.index(), before)
+
+    def test_same_key_updates_its_row(self):
+        self.add("retries cap at six", "Retry  Budget")
+        self.assert_applied_clean()
+        self.assertIn("retry budget\t\tretries cap at six\t", self.index())
+
+    def assert_proposed(self, key, answer):
+        """No row changes, and both answers are kept for a human to settle."""
+        before = self.index()
+        self.add(answer, key)
+        self.assert_applied_clean()
+        self.assertEqual(self.index(), before)
+        queue = (self.dir / "consolidation-proposals.jsonl").read_text(encoding="utf-8")
+        proposal = json.loads(queue.splitlines()[-1])
+        self.assertEqual(proposal["candidate"]["answer"], answer)
+        self.assertIn(proposal["existing"]["answer"], before)
+
+    def test_respelled_key_is_proposed_not_added_as_a_twin(self):
+        self.assert_proposed("Retry-Budget", "retries cap at six")
+
+    def test_alias_reused_as_a_key_is_proposed(self):
+        self.assert_proposed("ship gate", "merges wait for two approvals")
+
+    def test_different_keys_mem_cannot_tell_apart_lose_nothing(self):
+        self.append_row("c++ style\t\tfour spaces\tREADME.md\t2026-08-08")
+        self.assert_proposed("c# style", "tabs")
+
+    def test_non_ascii_keys_mem_cannot_tell_apart_lose_nothing(self):
+        self.append_row("caf\u00e9\t\tthe coffee spot\tREADME.md\t2026-08-08")
+        self.assert_proposed("caf\u00e8", "the script name")
+
+    def test_rejected_answer_stays_rejected_when_only_punctuation_changes(self):
+        (self.dir / "tombstones.tsv").write_text(
+            "retry cap\tpush retries cap at four\twrong\t2026-08-08\n", encoding="utf-8")
+        before = self.index()
+        self.add("Push retries \u2018cap\u2019 at four.", "retry-cap")
+        r = self.assert_applied_clean()
+        self.assertIn("REFUSED: 1", r.stdout)
+        self.assertEqual(self.index(), before)
+
+    def test_rejected_answer_cannot_return_through_a_live_alias(self):
+        (self.dir / "tombstones.tsv").write_text(
+            "deploy gate\tgreen CI is enough\twrong\t2026-08-08\n", encoding="utf-8")
+        before = self.index()
+        self.add("green CI is enough", "ship gate")
+        r = self.assert_applied_clean()
+        self.assertIn("REFUSED: 1", r.stdout)
+        self.assertEqual(self.index(), before)
+
+    def test_malformed_row_stops_the_pass_instead_of_vanishing(self):
+        self.append_row("half a row\tonly three\tfields")
+        self.add("queues drain before a restart", "queue drain")
+        before = (self.index(), self.journal())
+        r = self.promote("--apply")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("line 5", r.stdout)
+        self.assertEqual((self.index(), self.journal()), before)
+
+    def test_tabs_and_newlines_cannot_split_a_row(self):
+        self.add("first line\nsecond\tpart", "two\tpart key")
+        self.assert_applied_clean()
+        self.assertIn("two part key\t\tfirst line second part\t", self.index())
+
+    def test_key_starting_with_a_hash_is_not_written_as_a_comment(self):
+        self.add("that issue tracks the branch cleanup", "#185")
+        self.assert_applied_clean()
+        self.assertEqual(run(["185"], self.dir).returncode, 0)
 
 
 if __name__ == "__main__":

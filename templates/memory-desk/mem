@@ -38,7 +38,7 @@ Reserved first words: `add`, `check`, `reject` and `recheck` are subcommands, so
 index keys must not begin with any of them. `mem check` enforces that.
 
 Exit codes: 0 hit or success, 1 miss, 2 usage error or integrity failure.
-Stdlib only, python3.8+. Paths resolve relative to this file, so the desk works
+Stdlib only, python3.9+. Paths resolve relative to this file, so the desk works
 wherever the directory is copied.
 """
 

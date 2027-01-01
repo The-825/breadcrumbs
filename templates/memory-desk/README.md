@@ -1,6 +1,6 @@
 # The memory desk
 
-> Assumes: a git repo, a POSIX shell, python3 (3.8+, stdlib only). The hooks
+> Assumes: a git repo, a POSIX shell, python3 (3.9+, stdlib only). The hooks
 > target Claude Code's settings.json contract and port to any harness with
 > session-start, prompt-submit, and post-tool events. The gardener workflow
 > template assumes GitHub Actions; the gardener contract itself is

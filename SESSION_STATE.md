@@ -66,10 +66,10 @@ Source revisions: `origin/main` `edbd117` (PR #239)
    `jarvis_routes` needs the new names (`docs/workflow-routing.json`, `route_ids`).
    A search of the other portfolio repos on 2026-12-01 found no remaining readers in the
    repos this session could reach.
-3. Carried over from the 2026-11-10 refresh, not re-checked: `templates/memory-desk/gardener/promote.py`
-   has no test; the memory desk states Python 3.8+ while CI checks 3.9 and 3.11; issue
-   #185 preserves four `claude/*` heads, so confirm with the maintainer before deleting
-   any remote branch.
+3. Memory desk: `mem reject` journals a `decision`, which `promote.py --apply` turns into
+   a row under the retired key with no source, so `mem check` fails. Decide if it should skip.
+4. Carried over from the 2026-11-10 refresh, not re-checked: issue #185 preserves four
+   `claude/*` heads, so confirm with the maintainer before deleting any remote branch.
 
 ## Carried forward, not re-verified this refresh
 
