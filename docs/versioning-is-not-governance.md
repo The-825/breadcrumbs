@@ -104,7 +104,7 @@ models, some unattended, is where the difference between "I can read what it bel
 
 Everything above runs in this repository under MIT, and nothing is for sale. The white
 paper is [breadcrumbs-whitepaper.md](breadcrumbs-whitepaper.md), the mechanisms are
-section 3, and the runnable pieces are `templates/memory-desk/` for the read side and
+section 10, and the runnable pieces are `templates/memory-desk/` for the read side and
 `ci-kit/guards/` for the refusal side, each guard shipping with fixtures that prove it
 actually fires.
 
