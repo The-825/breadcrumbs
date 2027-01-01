@@ -139,4 +139,5 @@ entries that touch your work before you start. The ledger wins if the two differ
 - D-104 (2026-12-28): A skill trial template ships, as a record with no runner
 - D-105 (2026-12-28): The money toolkit covers renting, cars, college, savings and retirement, with prompts
 - D-106 (2026-12-31): The site gets a system map page
+- D-107 (2027-01-01): The white paper moves to version 2.0
 <!-- decisions in force: end -->

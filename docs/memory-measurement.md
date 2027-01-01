@@ -252,5 +252,5 @@ is to stop building study material.
 - [context-budget.md](context-budget.md), the ratchet pattern these checks reuse
 - [catalog-routing.md](catalog-routing.md), the routing layer reachability is testing
 - [self-improvement-loop.md](self-improvement-loop.md), where a finding becomes an artifact
-- [breadcrumbs-whitepaper.md](breadcrumbs-whitepaper.md) section 7, which names this
-  instrumentation as new and its numbers as owed
+- [breadcrumbs-whitepaper.md](breadcrumbs-whitepaper.md) section 13, which lists
+  what has not been measured yet

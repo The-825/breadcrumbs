@@ -16,7 +16,9 @@ read like a list of specific failure modes, each with the mechanism that answers
 ## The pattern
 
 Name the failure modes first, as a fixed list, then map each to the mechanism that
-answers it. Four failure modes cover most shared multi-agent memory systems:
+answers it. Four failure modes cover most shared multi-agent memory systems. The names come from
+[Governed Shared Memory for Multi-Agent LLM Systems](https://arxiv.org/abs/2606.24535)
+(Margalit and others, June 2026, abstract read December 30, 2026):
 
 - **Unauthorized leakage.** Something written to shared memory reaches a reader who
   shouldn't see it. Answered by whatever your access boundary actually is: a
